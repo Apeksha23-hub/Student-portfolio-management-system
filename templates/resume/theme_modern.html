@@ -1,0 +1,36 @@
+{% extends "resume/base_resume.html" %}
+{# Modern: two-column layout. Sidebar gets summary, skills and contact details;
+   the wider main column gets projects, experience, education and more. #}
+{% set sidebar_keys = ["summary", "skills", "personal_details"] %}
+
+{% block header %}
+<header class="header">
+  <h1 class="name">{{ user.name }}</h1>
+  {% if profile.headline %}<p class="headline">{{ profile.headline }}</p>{% endif %}
+</header>
+{% endblock %}
+
+{% block content %}
+  {% if sections %}
+  <div class="cols">
+    <aside class="side">
+      {% for section in sections if section.key in sidebar_keys %}
+        <section class="section section-{{ section.key }}">
+          <h2 class="section-title">{{ section.title }}</h2>
+          {% include "sections/" ~ section.key ~ ".html" %}
+        </section>
+      {% endfor %}
+    </aside>
+    <div class="main">
+      {% for section in sections if section.key not in sidebar_keys %}
+        <section class="section section-{{ section.key }}">
+          <h2 class="section-title">{{ section.title }}</h2>
+          {% include "sections/" ~ section.key ~ ".html" %}
+        </section>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+    <p class="empty-note">Nothing to show yet. Add details to your profile or tick some sections.</p>
+  {% endif %}
+{% endblock %}

@@ -18,7 +18,7 @@
   </style>
   {% endif %}
 </head>
-<body class="theme-{{ theme_key }}">
+<body class="theme-{{ theme_key }}"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
   {% if print_mode %}
     <div class="print-bar">
       <span>To save as PDF: press <b>Ctrl + P</b>, set Destination to <b>Save as PDF</b>, paper <b>A4</b>, margins <b>Default</b>, and untick "Headers and footers".</span>
@@ -30,14 +30,17 @@
   <div class="page">
     {% block header %}{% endblock %}
 
-    {% for section in sections %}
-      <section class="section section-{{ section.key }}">
-        <h2 class="section-title">{{ section.title }}</h2>
-        {% include "sections/" ~ section.key ~ ".html" %}
-      </section>
-    {% else %}
-      <p class="empty-note">Nothing to show yet. Add details to your profile or tick some sections.</p>
-    {% endfor %}
+    {# Themes with a custom layout (e.g. two columns) override this block. #}
+    {% block content %}
+      {% for section in sections %}
+        <section class="section section-{{ section.key }}">
+          <h2 class="section-title">{{ section.title }}</h2>
+          {% include "sections/" ~ section.key ~ ".html" %}
+        </section>
+      {% else %}
+        <p class="empty-note">Nothing to show yet. Add details to your profile or tick some sections.</p>
+      {% endfor %}
+    {% endblock %}
   </div>
 </body>
 </html>

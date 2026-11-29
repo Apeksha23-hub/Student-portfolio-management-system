@@ -64,6 +64,51 @@
         </p>
       </div>
 
+      <!-- Portfolio template gallery -->
+      <div class="card-cream p-6">
+        <p class="font-semibold" style="color: var(--forest);">Portfolio template</p>
+        <p class="text-sm mt-1" style="color: var(--color-muted);">
+          Pick a design for your public page. Previews show your own saved data,
+          even while the portfolio is private.
+        </p>
+
+        <div class="mt-4 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {% for key, t in themes.items() %}
+            <div class="rounded-xl border overflow-hidden flex flex-col"
+                 style="border-color: {% if key == saved_theme %}var(--burgundy){% else %}rgba(47,93,76,0.2){% endif %};
+                        {% if key == saved_theme %}box-shadow: 0 0 0 1px var(--burgundy);{% endif %}">
+              <span class="pf-thumb block" data-thumb>
+                <iframe src="{{ url_for('portfolio.share_preview', theme_key=key) }}" loading="lazy"
+                        scrolling="no" tabindex="-1" title="{{ t.name }} preview"></iframe>
+              </span>
+              <div class="px-3 py-2.5 flex-1 flex flex-col">
+                <span class="text-sm font-semibold" style="color: var(--forest);">{{ t.name }}</span>
+                <span class="text-xs mt-0.5 flex-1" style="color: var(--color-muted);">{{ t.description }}</span>
+                {% if key == saved_theme %}
+                  <span class="badge mt-2 self-start" style="background: var(--sage-bg); color: var(--forest);">Current</span>
+                {% endif %}
+              </div>
+              <form method="post" action="{{ url_for('portfolio.save_template') }}" class="px-3 pb-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="theme" value="{{ key }}">
+                <input type="hidden" name="accent" class="pf-accent-field" value="{{ accent }}">
+                <button type="submit" class="btn-secondary w-full text-sm">
+                  {% if key == saved_theme %}Using this template{% else %}Use this template{% endif %}
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Accent colour for the selected template -->
+        <div class="mt-4 flex items-center gap-3">
+          <label for="pf-accent" class="text-sm font-semibold" style="color: var(--forest);">Accent colour</label>
+          <input type="color" id="pf-accent" value="{{ accent }}" class="h-10 w-14 rounded-lg border cursor-pointer">
+          <span class="text-xs font-mono" style="color: var(--color-muted);">{{ accent }}</span>
+          <span class="text-xs" style="color: var(--color-muted);">applies to the template you save</span>
+        </div>
+      </div>
+
     </div>
 
     <!-- QR card -->
@@ -83,7 +128,41 @@
 {% endblock %}
 
 {% block scripts %}
+<style>
+  /* Miniature live previews inside the gallery cards. */
+  .pf-thumb { position: relative; display: block; aspect-ratio: 4 / 3;
+              background: #fff; border-bottom: 1px solid rgba(47,93,76,0.12); overflow: hidden; }
+  .pf-thumb iframe { position: absolute; top: 0; left: 0; border: 0;
+                     width: 1280px; height: 800px; transform-origin: top left;
+                     pointer-events: none; background: #fff; }
+</style>
 <script>
+  // Scale each preview iframe down to fit its card.
+  (function () {
+    function fitThumbs() {
+      document.querySelectorAll("[data-thumb]").forEach(function (thumb) {
+        var frameEl = thumb.querySelector("iframe");
+        if (!frameEl || !thumb.clientWidth) return;
+        var scale = thumb.clientWidth / 1280;
+        frameEl.style.transform = "scale(" + scale + ")";
+        thumb.style.height = Math.round(800 * scale) + "px";
+      });
+    }
+    window.addEventListener("resize", fitThumbs);
+    window.addEventListener("load", fitThumbs);
+    fitThumbs();
+
+    // Keep every "Use this template" form's accent field in sync with the picker.
+    var picker = document.getElementById("pf-accent");
+    if (picker) {
+      picker.addEventListener("input", function () {
+        document.querySelectorAll(".pf-accent-field").forEach(function (f) {
+          f.value = picker.value;
+        });
+      });
+    }
+  })();
+
   document.getElementById("copy-link").addEventListener("click", function () {
     var input  = document.getElementById("share-link");
     var button = this;

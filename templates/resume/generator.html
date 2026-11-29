@@ -4,10 +4,12 @@
 <section class="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid lg:grid-cols-[340px_1fr] gap-6 items-start">
 
   <!-- ============================================================
-       OPTIONS PANEL
+       OPTIONS PANEL (the save-default form must stay OUTSIDE the GET form:
+       HTML forbids nested forms and browsers silently drop the inner one)
        ============================================================ -->
+  <div class="space-y-4 lg:sticky lg:top-24">
   <form id="resume-form" method="get" action="{{ url_for('resume.generator') }}"
-        class="card-cream p-6 space-y-6 lg:sticky lg:top-24">
+        class="card-cream p-6 space-y-6">
     <input type="hidden" name="customized" value="1">
 
     <div>
@@ -19,28 +21,46 @@
       </p>
     </div>
 
-    <!-- Theme chooser -->
+    <!-- Theme gallery: live miniature previews, click a card to select -->
     <fieldset>
-      <legend class="text-sm font-semibold" style="color: var(--forest);">Theme</legend>
-      <div class="mt-2 space-y-2">
+      <legend class="text-sm font-semibold" style="color: var(--forest);">Template</legend>
+      <div class="mt-2 grid grid-cols-2 gap-3">
         {% for key, t in themes.items() %}
-          <label class="flex gap-3 p-3 rounded-xl border cursor-pointer transition"
+          <label class="theme-card relative flex flex-col rounded-xl border cursor-pointer transition overflow-hidden"
                  style="{% if key == theme_key %}
-                          border-color: var(--burgundy); background: var(--blush);
+                          border-color: var(--burgundy); box-shadow: 0 0 0 1px var(--burgundy);
                         {% else %}
-                          border-color: rgba(47,93,76,0.2); background: var(--cream);
+                          border-color: rgba(47,93,76,0.2);
                         {% endif %}">
-            <input type="radio" name="theme" value="{{ key }}" class="mt-1 theme-radio shrink-0"
-                   style="accent-color: var(--forest);"
+            <input type="radio" name="theme" value="{{ key }}" class="theme-radio sr-only"
                    {{ 'checked' if key == theme_key }}>
-            <span>
-              <span class="block text-sm font-semibold" style="color: var(--forest);">{{ t.name }}</span>
-              <span class="block text-xs" style="color: var(--color-muted);">{{ t.description }}</span>
+            <span class="theme-thumb block" data-thumb>
+              <iframe src="{{ url_for('resume.preview') }}?theme={{ key }}" loading="lazy"
+                      scrolling="no" tabindex="-1" title="{{ t.name }} preview"></iframe>
             </span>
+            <span class="block px-2.5 py-2">
+              <span class="block text-sm font-semibold leading-tight" style="color: var(--forest);">{{ t.name }}</span>
+              <span class="block text-[11px] leading-snug mt-0.5" style="color: var(--color-muted);">{{ t.description }}</span>
+            </span>
+            {% if key == saved_theme %}
+              <span class="badge absolute top-1.5 right-1.5" style="background: var(--sage-bg); color: var(--forest);">Default</span>
+            {% endif %}
           </label>
         {% endfor %}
       </div>
     </fieldset>
+
+    <!-- Accent colour (only for templates that use one) -->
+    {% if uses_accent %}
+    <div>
+      <label for="accent-picker" class="text-sm font-semibold" style="color: var(--forest);">Accent colour</label>
+      <div class="mt-2 flex items-center gap-3">
+        <input type="color" id="accent-picker" name="accent" value="{{ accent }}"
+               class="h-10 w-14 rounded-lg border cursor-pointer" style="accent-color: var(--forest);">
+        <span class="text-xs font-mono" style="color: var(--color-muted);">{{ accent }}</span>
+      </div>
+    </div>
+    {% endif %}
 
     <!-- Sections -->
     <fieldset>
@@ -93,7 +113,20 @@
         {% if pdf_engine != "WeasyPrint" %} (opens a print-ready page; choose "Save as PDF"){% endif %}
       </p>
     </div>
+
   </form>
+
+  <!-- Save this template + accent as the default for future visits -->
+  <form id="save-template-form" method="post" action="{{ url_for('resume.save_template') }}"
+        class="card-cream p-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="theme" id="save-theme" value="{{ theme_key }}">
+    <input type="hidden" name="accent" id="save-accent" value="{{ accent }}">
+    <button type="submit" class="btn-secondary w-full">
+      Save “{{ themes[theme_key].name }}” as my default
+    </button>
+  </form>
+  </div>
 
   <!-- ============================================================
        LIVE PREVIEW
@@ -113,17 +146,59 @@
 {% endblock %}
 
 {% block scripts %}
+<style>
+  /* Miniature live previews inside the gallery cards. */
+  .theme-thumb { position: relative; display: block; aspect-ratio: 210 / 297;
+                 background: #fff; border-bottom: 1px solid rgba(47,93,76,0.12); overflow: hidden; }
+  .theme-thumb iframe { position: absolute; top: 0; left: 0; border: 0;
+                        width: 794px; height: 1123px; transform-origin: top left;
+                        pointer-events: none; background: #fff; }
+</style>
 <script>
   // Refresh the preview iframe whenever an option changes.
   (function () {
     var form   = document.getElementById("resume-form");
     var frame  = document.getElementById("resume-preview");
     var previewUrl = "{{ url_for('resume.preview') }}";
+    var accentPicker = document.getElementById("accent-picker");
+
+    // Scale each gallery iframe down to fit its card.
+    function fitThumbs() {
+      document.querySelectorAll("[data-thumb]").forEach(function (thumb) {
+        var frameEl = thumb.querySelector("iframe");
+        if (!frameEl || !thumb.clientWidth) return;
+        var scale = thumb.clientWidth / 794;
+        frameEl.style.transform = "scale(" + scale + ")";
+        thumb.style.height = Math.round(1123 * scale) + "px";
+      });
+    }
+    window.addEventListener("resize", fitThumbs);
+    window.addEventListener("load", fitThumbs);
+    fitThumbs();
+
+    // Keep the "save default" hidden fields in sync with the visible controls.
+    var saveForm = document.getElementById("save-template-form");
+    if (saveForm) {
+      saveForm.addEventListener("submit", function () {
+        var checked = document.querySelector('input[name="theme"]:checked');
+        document.getElementById("save-theme").value = checked ? checked.value : "{{ theme_key }}";
+        if (accentPicker) {
+          document.getElementById("save-accent").value = accentPicker.value;
+        }
+      });
+    }
+    var saveAccent = document.getElementById("save-accent");
+    if (accentPicker && saveAccent) {
+      accentPicker.addEventListener("input", function () {
+        saveAccent.value = accentPicker.value;
+      });
+    }
 
     form.addEventListener("change", function (event) {
       if (event.target.classList.contains("theme-radio")) {
         // A new theme has different sections, so reload the whole page.
-        window.location = "{{ url_for('resume.generator') }}?theme=" + event.target.value;
+        var accent = accentPicker ? "&accent=" + encodeURIComponent(accentPicker.value) : "";
+        window.location = "{{ url_for('resume.generator') }}?theme=" + event.target.value + accent;
         return;
       }
       var params = new URLSearchParams(new FormData(form));

@@ -18,7 +18,10 @@ from app.forms import (
 from app.models import (
     Achievement, Certification, Education, Extracurricular, Internship, Project, Skill,
 )
-from app.utils import date_range, delete_upload, month_year, newest_first, save_upload
+from app.utils import (
+    PHOTO_MIN_IMAGE_SIZE, date_range, delete_upload, month_year,
+    newest_first, pdf_page_count, save_upload,
+)
 
 bp = Blueprint("profile", __name__)
 
@@ -143,7 +146,11 @@ def copy_form_to_item(form, item):
 
 
 def handle_module_upload(module, form, item):
-    """Save a new uploaded file for this record. Returns False if it was rejected."""
+    """
+    Save a new uploaded file for this record. Returns False if it was rejected.
+    A newly uploaded certificate starts unconfirmed (file_confirmed=False) so
+    the owner must preview and confirm it before it is linked anywhere.
+    """
     upload = module.get("upload")
     if not upload:
         return True
@@ -152,13 +159,38 @@ def handle_module_upload(module, form, item):
         return True  # no new file chosen: keep the existing one
 
     allowed = current_app.config[upload["allowed"]]
-    new_path = save_upload(file_data, upload["folder"], allowed)
+    # Photos get a smaller minimum size than certificates.
+    min_size = PHOTO_MIN_IMAGE_SIZE if upload["folder"] == "photos" else None
+    new_path, error = save_upload(file_data, upload["folder"], allowed,
+                                  min_image_size=min_size)
     if new_path is None:
-        form[upload["field"]].errors.append("This file type is not allowed or the file is damaged.")
+        form[upload["field"]].errors.append(
+            error or "This file type is not allowed or the file is damaged.")
         return False
     delete_upload(getattr(item, upload["column"]))
     setattr(item, upload["column"], new_path)
+    if hasattr(item, "file_confirmed"):
+        item.file_confirmed = False
     return True
+
+
+def _new_file_submitted(module, form):
+    """True when the form actually carried a new file for this module."""
+    upload = module.get("upload")
+    if not upload:
+        return False
+    file_data = form[upload["field"]].data
+    return bool(file_data and getattr(file_data, "filename", ""))
+
+
+def _needs_file_confirmation(module_name, item, new_file=False):
+    """
+    True when a certificate has an uploaded file the owner has not confirmed.
+    Only a freshly uploaded file (new_file=True) triggers the confirm page;
+    editing other fields of an unconfirmed cert does not.
+    """
+    return (module_name == "certifications" and new_file
+            and item.file_path and not item.file_confirmed)
 
 
 # ---------------------------------------------------------------------------
@@ -181,9 +213,11 @@ def edit_profile():
 
         photo = form.photo.data
         if photo and getattr(photo, "filename", ""):
-            new_path = save_upload(photo, "photos", current_app.config["ALLOWED_PHOTO_EXTENSIONS"])
+            new_path, error = save_upload(
+                photo, "photos", current_app.config["ALLOWED_PHOTO_EXTENSIONS"],
+                min_image_size=PHOTO_MIN_IMAGE_SIZE)
             if new_path is None:
-                form.photo.errors.append("Only valid JPG or PNG images are allowed.")
+                form.photo.errors.append(error or "Only valid JPG or PNG images are allowed.")
                 return render_template("modules/profile_form.html", form=form, profile=profile,
                                        modules=MODULES, active="personal")
             delete_upload(profile.photo_path)
@@ -221,12 +255,15 @@ def add_item(module_name):
     form = module["form"]()
 
     if form.validate_on_submit():
+        new_file = _new_file_submitted(module, form)
         item = module["model"](user_id=current_user.id)
         copy_form_to_item(form, item)
         if handle_module_upload(module, form, item):
             db.session.add(item)
             db.session.commit()
             flash(f"{module['singular'].capitalize()} added.", "success")
+            if _needs_file_confirmation(module_name, item, new_file):
+                return redirect(url_for("profile.cert_confirm", item_id=item.id))
             return redirect(url_for("profile.list_items", module_name=module_name))
 
     return render_template("modules/form.html", form=form, module=module, module_name=module_name,
@@ -243,10 +280,13 @@ def edit_item(module_name, item_id):
         form.bullets_text.data = "\n".join(item.get_bullets())
 
     if form.validate_on_submit():
+        new_file = _new_file_submitted(module, form)
         copy_form_to_item(form, item)
         if handle_module_upload(module, form, item):
             db.session.commit()
             flash(f"{module['singular'].capitalize()} updated.", "success")
+            if _needs_file_confirmation(module_name, item, new_file):
+                return redirect(url_for("profile.cert_confirm", item_id=item.id))
             return redirect(url_for("profile.list_items", module_name=module_name))
         db.session.rollback()
 
@@ -265,3 +305,63 @@ def delete_item(module_name, item_id):
     db.session.commit()
     flash(f"{module['singular'].capitalize()} deleted.", "info")
     return redirect(url_for("profile.list_items", module_name=module_name))
+
+
+# ---------------------------------------------------------------------------
+# Certificate file confirmation (Layer 2)
+#
+# After a certificate file is uploaded the owner sees a preview and must
+# confirm it is really their certificate. Until then the file is never
+# linked on the resume or the public portfolio.
+# ---------------------------------------------------------------------------
+
+def _get_owned_certification(item_id):
+    """Load a certification and make sure it belongs to the logged-in user."""
+    return get_owned_item_or_403(Certification, item_id)
+
+
+@bp.route("/certifications/<int:item_id>/confirm")
+@login_required
+def cert_confirm(item_id):
+    """Preview page: show the uploaded file and ask the owner to confirm it."""
+    item = _get_owned_certification(item_id)
+    if not item.file_path:
+        return redirect(url_for("profile.edit_item",
+                                module_name="certifications", item_id=item.id))
+    ext = item.file_path.rsplit(".", 1)[-1].lower()
+    pages = pdf_page_count(item.file_path) if ext == "pdf" else None
+    return render_template(
+        "modules/cert_confirm.html",
+        item=item,
+        module_name="certifications",
+        modules=MODULES,
+        active="certifications",
+        file_url=url_for("static", filename=item.file_path),
+        file_ext=ext,
+        page_count=pages,
+    )
+
+
+@bp.route("/certifications/<int:item_id>/confirm-file", methods=["POST"])
+@login_required
+def cert_confirm_file(item_id):
+    """Owner confirmed the preview: mark the file as confirmed."""
+    item = _get_owned_certification(item_id)
+    item.file_confirmed = True
+    db.session.commit()
+    flash("Certificate file confirmed.", "success")
+    return redirect(url_for("profile.list_items", module_name="certifications"))
+
+
+@bp.route("/certifications/<int:item_id>/reupload", methods=["POST"])
+@login_required
+def cert_reupload(item_id):
+    """Owner rejected the preview: delete the file and go back to the form."""
+    item = _get_owned_certification(item_id)
+    delete_upload(item.file_path)
+    item.file_path = None
+    item.file_confirmed = False
+    db.session.commit()
+    flash("File removed. Upload the correct certificate instead.", "info")
+    return redirect(url_for("profile.edit_item",
+                            module_name="certifications", item_id=item.id))

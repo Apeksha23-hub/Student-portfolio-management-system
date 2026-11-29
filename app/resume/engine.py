@@ -11,7 +11,7 @@ from flask import current_app
 
 from app.forms import SKILL_CATEGORIES
 from app.resume.themes import SECTION_TITLES, get_theme
-from app.utils import date_range, month_year, newest_first
+from app.utils import date_range, month_year, newest_first, valid_hex_color
 
 
 def truncate(text, limit):
@@ -130,11 +130,13 @@ def available_sections(user, theme_key):
     return result
 
 
-def build_resume(user, theme_key, sections=None, project_ids=None):
+def build_resume(user, theme_key, sections=None, project_ids=None, accent=None):
     """
     Build everything a resume template needs.
       sections    - list of section keys to include (None = all of the theme's)
       project_ids - set of project ids to include (None = those marked include_in_resume)
+      accent      - optional #RRGGBB override (e.g. from the colour picker);
+                    falls back to the saved profile accent, then the theme default
     """
     theme_key, theme = get_theme(theme_key)
     profile = user.profile
@@ -151,6 +153,15 @@ def build_resume(user, theme_key, sections=None, project_ids=None):
                 "data": data,
             })
 
+    # Accent colour: only themes that opt in use it. Every value is validated
+    # as #RRGGBB so a bad saved value can never break the CSS.
+    if theme.get("uses_accent"):
+        accent_color = (valid_hex_color(accent)
+                        or valid_hex_color(profile.resume_accent)
+                        or theme.get("accent_default", ""))
+    else:
+        accent_color = ""
+
     css_path = Path(current_app.static_folder) / theme["css"]
     return {
         "theme_key": theme_key,
@@ -160,4 +171,5 @@ def build_resume(user, theme_key, sections=None, project_ids=None):
         "profile": profile,
         "sections": chosen,
         "show_photo": theme["show_photo"] and bool(profile.photo_path),
+        "accent": accent_color,
     }

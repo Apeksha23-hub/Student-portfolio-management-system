@@ -1,0 +1,53 @@
+/* Shared styles for every portfolio theme: scroll-reveal animation,
+   the light/dark toggle button and the slow rotating badge.
+   Theme-specific look lives in css/portfolio_<key>.css. */
+
+/* Fade-in-on-scroll. Only applied when JavaScript runs ("js" class on <html>),
+   so content is always visible without JavaScript. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.js .reveal.is-visible { opacity: 1; transform: none; }
+
+/* Skill bars grow to their width when visible. */
+.skill-bar { width: var(--w); }
+.js .skill-bar { width: 0; transition: width 1s ease 0.2s; }
+.js .is-visible .skill-bar { width: var(--w); }
+
+/* Small floating light/dark toggle used by the non-classic themes. */
+.pf-theme-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  background: rgba(255, 255, 255, 0.85);
+  color: #334155;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(4px);
+}
+html[data-theme="dark"] .pf-theme-toggle {
+  background: rgba(30, 30, 30, 0.85);
+  color: #e2e8f0;
+}
+
+/* The one slow rotation allowed by the design rules (editorial badge). */
+@keyframes pf-spin-slow {
+  to { transform: rotate(360deg); }
+}
+.pf-spin-slow { animation: pf-spin-slow 24s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .reveal, .js .skill-bar, .pf-spin-slow { transition: none; animation: none; }
+  .js .reveal { opacity: 1; transform: none; }
+  .js .skill-bar { width: var(--w); }
+}

@@ -1,5 +1,24 @@
-// Adds "is-visible" to .reveal elements as they scroll into view (fade-in animation).
+// Portfolio page helpers: scroll-reveal animation and the light/dark toggle.
 (function () {
+  // --- Light/dark theme -------------------------------------------------
+  // Themes that support it read html[data-theme="dark"|"light"]. The choice
+  // is remembered in localStorage; default follows the OS setting.
+  var root = document.documentElement;
+  var stored = null;
+  try { stored = localStorage.getItem("pf-theme"); } catch (e) { /* private mode */ }
+  var prefersDark = window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  root.setAttribute("data-theme", stored || (prefersDark ? "dark" : "light"));
+
+  document.addEventListener("click", function (event) {
+    var btn = event.target.closest(".pf-theme-toggle");
+    if (!btn) return;
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("pf-theme", next); } catch (e) { /* ignore */ }
+  });
+
+  // --- Fade-in on scroll -------------------------------------------------
   var items = document.querySelectorAll(".reveal");
   if (!("IntersectionObserver" in window)) {
     items.forEach(function (el) { el.classList.add("is-visible"); });

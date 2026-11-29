@@ -75,9 +75,11 @@ def create_app(config_class=Config):
     app.jinja_env.filters["pretty_url"] = pretty_url
     app.jinja_env.globals["date_range"] = date_range
 
-    # Create any missing tables on startup (existing data is untouched).
+    # Create any missing tables, then add any missing columns to older
+    # databases (SQLite has no migrations; ALTER TABLE keeps existing data).
     with app.app_context():
         db.create_all()
+        ensure_schema(db.engine)
 
     @app.context_processor
     def inject_globals():
@@ -86,6 +88,48 @@ def create_app(config_class=Config):
 
     register_cli_commands(app)
     return app
+
+
+# Columns added after the first release. ensure_schema() adds any that are
+# missing from an existing SQLite database so old data is never lost.
+_EXTRA_COLUMNS = {
+    "profiles": {
+        "resume_template": "VARCHAR(80) NOT NULL DEFAULT 'it'",
+        "resume_accent": "VARCHAR(7) NOT NULL DEFAULT ''",
+        "portfolio_template": "VARCHAR(80) NOT NULL DEFAULT 'classic'",
+        "portfolio_accent": "VARCHAR(7) NOT NULL DEFAULT ''",
+    },
+    "certifications": {
+        "file_confirmed": "BOOLEAN NOT NULL DEFAULT 0",
+    },
+}
+
+
+def ensure_schema(engine):
+    """
+    Tiny, safe "migration" for SQLite databases created before the template
+    columns existed. For every table it checks PRAGMA table_info and runs
+    ALTER TABLE ... ADD COLUMN only for columns that are missing. It never
+    drops or rewrites data. Certificates that already had a file are marked
+    confirmed so existing resumes keep showing them.
+    """
+    from sqlalchemy import text
+
+    if engine.dialect.name != "sqlite":
+        return  # ALTER TABLE syntax is SQLite-specific; other DBs need a real migration tool
+    with engine.connect() as conn:
+        for table, columns in _EXTRA_COLUMNS.items():
+            existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+            for name, ddl in columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+                    print(f"[db] Added missing column {table}.{name}")
+        # Old uploads predate the confirm step: treat them as confirmed.
+        conn.execute(text(
+            "UPDATE certifications SET file_confirmed = 1 "
+            "WHERE file_path IS NOT NULL AND file_confirmed = 0"
+        ))
+        conn.commit()
 
 
 def register_cli_commands(app):
@@ -97,4 +141,6 @@ def register_cli_commands(app):
             db.drop_all()
             click.echo("Dropped all tables.")
         db.create_all()
+        with app.app_context():
+            ensure_schema(db.engine)
         click.echo("Database tables are ready.")

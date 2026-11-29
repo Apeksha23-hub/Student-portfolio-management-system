@@ -1,0 +1,53 @@
+{% extends "modules/_layout.html" %}
+{% block title %}Confirm certificate file{% endblock %}
+{% block module_body %}
+
+<div class="card-cream p-6 sm:p-8 max-w-3xl">
+  <h1 class="text-2xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">
+    Is this your certificate?
+  </h1>
+  <p class="mt-2 text-sm" style="color: var(--color-muted);">
+    Preview the file you uploaded for <strong>{{ item.title }}</strong>.
+    The file is only linked on your resume and portfolio after you confirm it.
+  </p>
+
+  <!-- Preview of the uploaded file -->
+  <div class="mt-6 rounded-xl border p-4 flex flex-col items-center gap-3"
+       style="border-color: rgba(47,93,76,0.2); background: var(--cream);">
+    <p class="text-xs font-semibold uppercase tracking-wide" style="color: var(--color-muted);">
+      {{ item.file_path.rsplit('/', 1)[-1] }}
+      {%- if file_ext == 'pdf' and page_count %} &middot; {{ page_count }} page{{ 's' if page_count != 1 }}{% endif %}
+    </p>
+    {% if file_ext == 'pdf' %}
+      <object data="{{ file_url }}" type="application/pdf"
+              class="w-full rounded-lg" style="height: 480px; background: #fff;">
+        <p class="text-sm p-4">
+          Your browser cannot show the PDF here.
+          <a href="{{ file_url }}" target="_blank" rel="noopener" class="link">Open the PDF</a>.
+        </p>
+      </object>
+    {% else %}
+      <img src="{{ file_url }}" alt="Uploaded certificate for {{ item.title }}"
+           class="max-h-[480px] max-w-full rounded-lg object-contain" style="background: #fff;">
+    {% endif %}
+  </div>
+
+  <!-- Confirm / re-upload actions (both POST + CSRF) -->
+  <div class="mt-6 flex flex-wrap gap-3">
+    <form method="post" action="{{ url_for('profile.cert_confirm_file', item_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-primary">Yes, this is my certificate</button>
+    </form>
+    <form method="post" action="{{ url_for('profile.cert_reupload', item_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-secondary">No, re-upload</button>
+    </form>
+    <a href="{{ url_for('profile.edit_item', module_name='certifications', item_id=item.id) }}"
+       class="btn-secondary">Back to edit</a>
+  </div>
+  <p class="mt-3 text-xs" style="color: var(--color-muted);">
+    "No, re-upload" deletes the stored file and returns you to the edit form.
+  </p>
+</div>
+
+{% endblock %}

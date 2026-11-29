@@ -16,6 +16,11 @@
         Current file:
         <a href="{{ url_for('static', filename=item.file_path) }}"
            target="_blank" rel="noopener" class="link">open</a>
+        {% if not item.file_confirmed %}
+          <span class="badge ml-2" style="background: var(--blush); color: var(--burgundy);">
+            Not confirmed yet
+          </span>
+        {% endif %}
       </p>
     {% endif %}
 

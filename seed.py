@@ -59,6 +59,11 @@ STUDENTS = [
                 "Strong foundation in data structures, algorithms, and agile methodologies."
             ),
             "is_public": True,
+            # Template gallery choices (Part 3/4).
+            "resume_template": "modern",
+            "resume_accent": "#2F5D4C",
+            "portfolio_template": "warm",
+            "portfolio_accent": "",
         },
         "education": [
             {
@@ -256,6 +261,10 @@ STUDENTS = [
                 "designing firmware for BLE-enabled sensor nodes."
             ),
             "is_public": True,
+            "resume_template": "minimal",
+            "resume_accent": "#334155",
+            "portfolio_template": "dark_dev",
+            "portfolio_accent": "",
         },
         "education": [
             {
@@ -429,6 +438,10 @@ def _seed_student(student_data):
         bio=p.get("bio"),
         summary=p.get("summary"),
         is_public=p.get("is_public", False),
+        resume_template=p.get("resume_template", "it"),
+        resume_accent=p.get("resume_accent", ""),
+        portfolio_template=p.get("portfolio_template", "classic"),
+        portfolio_accent=p.get("portfolio_accent", ""),
     )
     db.session.add(profile)
 
@@ -440,9 +453,11 @@ def _seed_student(student_data):
     for s in student_data.get("skills", []):
         db.session.add(Skill(user_id=user.id, **s))
 
-    # Certifications
+    # Certifications (demo files count as already confirmed)
     for c in student_data.get("certifications", []):
-        db.session.add(Certification(user_id=user.id, **c))
+        cert = Certification(user_id=user.id, **c)
+        cert.file_confirmed = True
+        db.session.add(cert)
 
     # Projects (bullets stored as JSON; pop bullets key since model uses set_bullets)
     for proj in student_data.get("projects", []):
@@ -494,7 +509,7 @@ def main():
                 "email": user.email,
                 "portfolio_url": portfolio_url,
             })
-            print(f"  ✓ Created with slug: {profile.public_slug}")
+            print(f"  [ok] Created with slug: {profile.public_slug}")
 
         print("\n" + "=" * 60)
         print("DEMO LOGIN CREDENTIALS")

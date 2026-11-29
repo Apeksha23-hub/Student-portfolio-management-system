@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ user.name }} | Portfolio</title>
+  {% if profile.headline %}<meta name="description" content="{{ profile.headline }}">{% endif %}
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
+</head>
+{# Warm: cream background, rounded cards and soft colour blocks in the
+   sage / forest / burgundy / blush palette. #}
+<body class="wm-body"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
+
+  <header class="wm-top">
+    <div class="wm-top-inner">
+      <span class="wm-logo">{{ user.name }}</span>
+      <nav class="wm-nav">
+        {% for anchor, label in nav %}<a href="#{{ anchor }}">{{ label }}</a>{% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  <section class="wm-hero">
+    <div class="wm-hero-card">
+      <div class="wm-hero-left">
+        <p class="wm-kicker">Hello, I'm</p>
+        <h1 class="wm-name">{{ user.name }}</h1>
+        {% if profile.headline %}<p class="wm-headline">{{ profile.headline }}</p>{% endif %}
+        {% if profile.location %}<p class="wm-loc">{{ profile.location }}</p>{% endif %}
+        <div class="wm-cta">
+          <a class="wm-btn" href="#contact">Say hello</a>
+          {% for url, label in [(profile.github, "GitHub"), (profile.linkedin, "LinkedIn"), (profile.website, "Website")] if url %}
+            <a class="wm-btn wm-btn-ghost" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="wm-avatar">
+        {% if profile.photo_path %}
+          <img src="{{ url_for('static', filename=profile.photo_path) }}" alt="Photo of {{ user.name }}">
+        {% else %}
+          <span class="wm-initials" aria-hidden="true">{{ initials }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="wm-wrap">
+    {% if about_text %}
+    <section id="about" class="wm-section">
+      <h2 class="wm-heading"><span>About me</span></h2>
+      <div class="wm-card wm-about">
+        <p>{{ about_text }}</p>
+        {% if profile.bio and profile.summary %}<p>{{ profile.summary }}</p>{% endif %}
+      </div>
+      <div class="wm-stats">
+        {% for label, value in stats %}
+          <div class="wm-stat reveal"><span class="wm-stat-num">{{ value }}</span><span>{{ label }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if skill_groups %}
+    <section id="skills" class="wm-section">
+      <h2 class="wm-heading"><span>Skills</span></h2>
+      <div class="wm-skill-grid">
+        {% for category, skills in skill_groups %}
+          <div class="wm-card wm-skill-card reveal">
+            <h3>{{ category }}</h3>
+            <div class="wm-chips">
+              {% for s in skills %}<span class="wm-chip">{{ s.name }}</span>{% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if projects %}
+    <section id="projects" class="wm-section">
+      <h2 class="wm-heading"><span>Projects</span></h2>
+      <div class="wm-card-grid">
+        {% for p in projects %}
+          <article class="wm-card wm-project reveal">
+            <div class="wm-card-top"></div>
+            <div class="wm-card-body">
+              <div class="wm-project-head">
+                <h3>{{ p.title }}</h3>
+                {% if p.dates %}<span class="wm-dates">{{ p.dates }}</span>{% endif %}
+              </div>
+              {% if p.bullets %}
+                <ul>{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+              {% elif p.description %}
+                <p>{{ p.description }}</p>
+              {% endif %}
+              {% if p.tech %}
+                <div class="wm-chips">{% for t in p.tech %}<span class="wm-chip wm-chip-sm">{{ t }}</span>{% endfor %}</div>
+              {% endif %}
+              {% if p.github or p.demo %}
+                <p class="wm-links">
+                  {% if p.github %}<a href="{{ p.github }}" target="_blank" rel="noopener noreferrer">Code ↗</a>{% endif %}
+                  {% if p.demo %}<a href="{{ p.demo }}" target="_blank" rel="noopener noreferrer">Demo ↗</a>{% endif %}
+                </p>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if timeline %}
+    <section id="journey" class="wm-section">
+      <h2 class="wm-heading"><span>Journey</span></h2>
+      <ol class="wm-timeline">
+        {% for item in timeline %}
+          <li class="wm-tl-item reveal">
+            <span class="wm-tl-kind">{{ item.kind }}</span>
+            <div class="wm-card wm-tl-card">
+              <h3>{{ item.title }}</h3>
+              <p class="wm-org">{{ item.org }}</p>
+              {% if item.dates %}<p class="wm-dates">{{ item.dates }}</p>{% endif %}
+              {% if item.details %}<p>{{ item.details|join(" · ") }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    {% if certifications or achievements %}
+    <section id="recognition" class="wm-section">
+      <h2 class="wm-heading"><span>Recognition</span></h2>
+      <div class="wm-recog-grid">
+        {% for c in certifications %}
+          <div class="wm-card wm-recog reveal">
+            <h3>{{ c.title }}</h3>
+            <p>{{ [c.issuer, c.date]|select|join(" · ") }}</p>
+            <p class="wm-links">
+              {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">Credential ↗</a>{% endif %}
+              {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener">File</a>{% endif %}
+            </p>
+          </div>
+        {% endfor %}
+        {% for a in achievements %}
+          <div class="wm-card wm-recog reveal">
+            <h3>{{ a.title }}</h3>
+            {% if a.description %}<p>{{ a.description }}</p>{% endif %}
+            {% if a.date %}<p class="wm-dates">{{ a.date }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section id="contact" class="wm-section">
+      <div class="wm-card wm-contact">
+        <h2>Let's connect</h2>
+        <p>Open to internships, projects and collaboration.</p>
+        <a class="wm-btn" href="mailto:{{ user.email }}">{{ user.email }}</a>
+        <p class="wm-links">
+          {% for url, label in [(profile.linkedin, "LinkedIn"), (profile.github, "GitHub"), (profile.website, "Website")] if url %}
+            <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+          {% endfor %}
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <footer class="wm-footer">© {{ now_year }} {{ user.name }}</footer>
+
+  <button type="button" class="pf-theme-toggle" aria-label="Toggle dark mode">◐</button>
+  <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
+</body>
+</html>

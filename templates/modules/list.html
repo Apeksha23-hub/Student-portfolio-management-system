@@ -37,6 +37,13 @@
                target="_blank" rel="noopener" class="link text-xs mt-1 inline-block">
               View uploaded file
             </a>
+            {% if not item.file_confirmed %}
+              <span class="badge ml-2" style="background: var(--blush); color: var(--burgundy);">
+                Not confirmed
+              </span>
+              <a href="{{ url_for('profile.cert_confirm', item_id=item.id) }}"
+                 class="link text-xs mt-1 ml-2 inline-block">Review file</a>
+            {% endif %}
           {% endif %}
         </div>
         <div class="flex gap-2 shrink-0">

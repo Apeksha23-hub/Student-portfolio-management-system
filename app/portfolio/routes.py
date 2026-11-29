@@ -2,75 +2,46 @@
 Public portfolio page (no login needed) and the owner's share settings.
 
 The URL uses the random public_slug (e.g. asha-rao-3f9c2a), never the user
-ID, so portfolios cannot be guessed by counting. Private ones return 404.
+ID, so portfolios cannot be guessed by counting. Private ones return 404,
+whatever template is chosen.
 """
-from datetime import date
-
-import segno
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+import segno
+
 from app import db
-from app.forms import SKILL_CATEGORIES, ShareForm
+from app.forms import ShareForm
 from app.models import Profile
-from app.utils import date_range, month_year, newest_first
+from app.portfolio.themes import (
+    PORTFOLIO_THEMES, build_portfolio, get_portfolio_theme,
+)
+from app.utils import valid_hex_color
 
 bp = Blueprint("portfolio", __name__)
 
-# Width of the skill bar for each proficiency level.
-PROFICIENCY_PERCENT = {"Beginner": 30, "Intermediate": 55, "Advanced": 80, "Expert": 100}
 
-
-def _timeline(user):
-    """Education and internships merged into one list, newest first."""
-    items = []
-    for e in user.education.all():
-        year = e.end_year or e.start_year or 0
-        items.append({
-            "kind": "Education", "sort": (year, 6),
-            "title": e.level, "org": e.institution, "dates": date_range(e.start_year, e.end_year),
-            "details": [x for x in [e.board_university, e.score and f"Score: {e.score}"] if x],
-        })
-    for i in user.internships.all():
-        when = i.end_date or (date.today() if i.start_date else None)
-        items.append({
-            "kind": "Internship", "sort": (when.year, when.month) if when else (0, 0),
-            "title": i.role, "org": i.company, "dates": date_range(i.start_date, i.end_date),
-            "details": i.get_bullets() or ([i.description] if i.description else []),
-        })
-    return sorted(items, key=lambda x: x["sort"], reverse=True)
-
-
-def build_portfolio(user):
-    groups = {}
-    for s in user.skills.all():
-        groups.setdefault(s.category or "Other", []).append(
-            {"name": s.name, "level": s.proficiency, "percent": PROFICIENCY_PERCENT.get(s.proficiency, 50)})
-    order = {name: i for i, name in enumerate(SKILL_CATEGORIES)}
-
-    projects = [{
-        "title": p.title, "tech": p.tech_list(), "dates": date_range(p.start_date, p.end_date),
-        "bullets": p.get_bullets(), "description": p.description,
-        "github": p.github_link, "demo": p.demo_link,
-    } for p in newest_first(user.projects.all(), "end_date", "start_date")]
-
-    certifications = [{
-        "title": c.title, "issuer": c.issuer, "date": month_year(c.date),
-        "url": c.credential_url, "file": c.file_path,
-    } for c in newest_first(user.certifications.all(), "date")]
-
-    achievements = [{"title": a.title, "description": a.description, "date": month_year(a.date)}
-                    for a in newest_first(user.achievements.all(), "date")]
-
-    return {
-        "skill_groups": [(cat, groups[cat]) for cat in sorted(groups, key=lambda c: order.get(c, 99))],
-        "projects": projects,
-        "timeline": _timeline(user),
-        "certifications": certifications,
-        "achievements": achievements,
-        "stats": [("Projects", len(projects)), ("Skills", user.skills.count()),
-                  ("Internships", user.internships.count()), ("Certifications", len(certifications))],
-    }
+def _portfolio_context(user, theme_key=None, accent=None):
+    """
+    Shared context for every portfolio template: the gathered data plus the
+    validated theme key and accent colour (never raw user input in a path).
+    """
+    profile = user.profile
+    key, theme = get_portfolio_theme(
+        theme_key if theme_key is not None else profile.portfolio_template)
+    accent_color = ""
+    if theme.get("uses_accent"):
+        accent_color = (valid_hex_color(accent)
+                        or valid_hex_color(profile.portfolio_accent)
+                        or theme.get("accent_default", ""))
+    context = build_portfolio(user)
+    context.update({
+        "theme_key": key,
+        "theme": theme,
+        "theme_css": theme["css"],
+        "accent": accent_color,
+    })
+    return context
 
 
 @bp.route("/portfolio/<slug>")
@@ -78,8 +49,34 @@ def public(slug):
     profile = Profile.query.filter_by(public_slug=slug).first()
     if profile is None or not profile.is_public:
         abort(404)  # private and missing look the same to visitors
-    return render_template("portfolio/public.html", user=profile.user, profile=profile,
-                           **build_portfolio(profile.user))
+    context = _portfolio_context(profile.user)
+    return render_template(context["theme"]["template"], user=profile.user, **context)
+
+
+@bp.route("/share/preview/<theme_key>")
+@login_required
+def share_preview(theme_key):
+    """
+    Live miniature preview for the share-page gallery. Renders the logged-in
+    student's OWN data with the chosen theme, even while the portfolio is
+    private. Unknown keys fall back to the default theme.
+    """
+    context = _portfolio_context(current_user, theme_key=theme_key)
+    return render_template(context["theme"]["template"], user=current_user, **context)
+
+
+@bp.route("/share/template", methods=["POST"])
+@login_required
+def save_template():
+    """'Use this template': save the portfolio theme and accent on the profile."""
+    theme_key, theme = get_portfolio_theme(request.form.get("theme"))
+    profile = current_user.profile
+    profile.portfolio_template = theme_key
+    profile.portfolio_accent = (valid_hex_color(request.form.get("accent"))
+                                if theme.get("uses_accent") else "")
+    db.session.commit()
+    flash("Your portfolio template was saved.", "success")
+    return redirect(url_for("portfolio.share"))
 
 
 @bp.route("/share", methods=["GET", "POST"])
@@ -96,4 +93,13 @@ def share():
     link = url_for("portfolio.public", slug=profile.public_slug, _external=True)
     # segno builds the QR code as an inline SVG: no image files, works offline.
     qr_svg = segno.make(link, error="m").svg_inline(scale=6, dark="#0f172a", light="#ffffff")
-    return render_template("portfolio/share.html", form=form, profile=profile, link=link, qr_svg=qr_svg)
+    return render_template(
+        "portfolio/share.html",
+        form=form, profile=profile, link=link, qr_svg=qr_svg,
+        themes=PORTFOLIO_THEMES,
+        saved_theme=profile.portfolio_template,
+        saved_accent=profile.portfolio_accent,
+        accent=(valid_hex_color(profile.portfolio_accent)
+                or PORTFOLIO_THEMES.get(profile.portfolio_template, {}).get("accent_default")
+                or "#2F5D4C"),
+    )

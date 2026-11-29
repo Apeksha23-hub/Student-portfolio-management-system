@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ user.name }} | Portfolio</title>
+  {% if profile.headline %}<meta name="description" content="{{ profile.headline }}">{% endif %}
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
+</head>
+{# Sidebar: fixed left panel (photo, name, links, section nav), content right.
+   Navy and white corporate look. #}
+<body class="sb-body"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
+
+  <aside class="sb-panel">
+    <div class="sb-id">
+      <div class="sb-avatar">
+        {% if profile.photo_path %}
+          <img src="{{ url_for('static', filename=profile.photo_path) }}" alt="Photo of {{ user.name }}">
+        {% else %}
+          <span class="sb-initials" aria-hidden="true">{{ initials }}</span>
+        {% endif %}
+      </div>
+      <h1 class="sb-name">{{ user.name }}</h1>
+      {% if profile.headline %}<p class="sb-headline">{{ profile.headline }}</p>{% endif %}
+      {% if profile.location %}<p class="sb-loc">{{ profile.location }}</p>{% endif %}
+    </div>
+
+    <nav class="sb-nav">
+      {% for anchor, label in nav %}<a href="#{{ anchor }}">{{ label }}</a>{% endfor %}
+    </nav>
+
+    <div class="sb-socials">
+      <a href="mailto:{{ user.email }}">Email</a>
+      {% for url, label in [(profile.linkedin, "LinkedIn"), (profile.github, "GitHub"), (profile.website, "Website")] if url %}
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <main class="sb-main">
+    {% if about_text %}
+    <section id="about" class="sb-section">
+      <h2 class="sb-heading">About</h2>
+      <p class="sb-text">{{ about_text }}</p>
+      {% if profile.bio and profile.summary %}<p class="sb-text">{{ profile.summary }}</p>{% endif %}
+      <div class="sb-stats">
+        {% for label, value in stats %}
+          <div class="sb-stat"><span class="sb-stat-num">{{ value }}</span><span class="sb-stat-label">{{ label }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if skill_groups %}
+    <section id="skills" class="sb-section">
+      <h2 class="sb-heading">Skills</h2>
+      <div class="sb-skills">
+        {% for category, skills in skill_groups %}
+          <div class="sb-skill-group reveal">
+            <h3>{{ category }}</h3>
+            <ul>
+              {% for s in skills %}
+                <li>
+                  <span>{{ s.name }}</span>
+                  <span class="sb-level">{{ s.level }}</span>
+                  <span class="sb-bar"><i style="--w: {{ s.percent }}%"></i></span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if projects %}
+    <section id="projects" class="sb-section">
+      <h2 class="sb-heading">Projects</h2>
+      <div class="sb-cards">
+        {% for p in projects %}
+          <article class="sb-card reveal">
+            <div class="sb-card-head">
+              <h3>{{ p.title }}</h3>
+              {% if p.dates %}<span class="sb-dates">{{ p.dates }}</span>{% endif %}
+            </div>
+            {% if p.bullets %}
+              <ul class="sb-bullets">{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+            {% elif p.description %}
+              <p class="sb-text">{{ p.description }}</p>
+            {% endif %}
+            {% if p.tech %}
+              <div class="sb-chips">{% for t in p.tech %}<span class="sb-chip">{{ t }}</span>{% endfor %}</div>
+            {% endif %}
+            {% if p.github or p.demo %}
+              <p class="sb-links">
+                {% if p.github %}<a href="{{ p.github }}" target="_blank" rel="noopener noreferrer">Code</a>{% endif %}
+                {% if p.demo %}<a href="{{ p.demo }}" target="_blank" rel="noopener noreferrer">Live demo</a>{% endif %}
+              </p>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if timeline %}
+    <section id="journey" class="sb-section">
+      <h2 class="sb-heading">Education &amp; Experience</h2>
+      <ol class="sb-timeline">
+        {% for item in timeline %}
+          <li class="sb-tl-item reveal">
+            <span class="sb-tl-dot"></span>
+            <div class="sb-tl-card">
+              <span class="sb-kind">{{ item.kind }}</span>
+              <h3>{{ item.title }}</h3>
+              <p class="sb-org">{{ item.org }}</p>
+              {% if item.dates %}<p class="sb-dates">{{ item.dates }}</p>{% endif %}
+              {% if item.details %}<p class="sb-text">{{ item.details|join(" · ") }}</p>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    {% if certifications or achievements %}
+    <section id="recognition" class="sb-section">
+      <h2 class="sb-heading">Recognition</h2>
+      <div class="sb-recog">
+        {% for c in certifications %}
+          <div class="sb-tl-card reveal">
+            <h3>{{ c.title }}</h3>
+            <p class="sb-text">{{ [c.issuer, c.date]|select|join(" · ") }}</p>
+            <p class="sb-links">
+              {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">Credential</a>{% endif %}
+              {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener">File</a>{% endif %}
+            </p>
+          </div>
+        {% endfor %}
+        {% for a in achievements %}
+          <div class="sb-tl-card reveal">
+            <h3>{{ a.title }}</h3>
+            {% if a.description %}<p class="sb-text">{{ a.description }}</p>{% endif %}
+            {% if a.date %}<p class="sb-dates">{{ a.date }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section id="contact" class="sb-section">
+      <h2 class="sb-heading">Contact</h2>
+      <p class="sb-text">Open to internships, projects and collaboration.</p>
+      <a class="sb-mail" href="mailto:{{ user.email }}">{{ user.email }}</a>
+    </section>
+
+    <footer class="sb-footer">© {{ now_year }} {{ user.name }}</footer>
+  </main>
+
+  <button type="button" class="pf-theme-toggle" aria-label="Toggle dark mode">◐</button>
+  <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
+</body>
+</html>

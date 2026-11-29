@@ -16,9 +16,21 @@ requests>=2.32,<3
 # QR code generation (pure Python, works offline)
 segno>=1.6,<2
 
+# Upload content checks: Pillow opens/validates images, pypdf validates PDFs.
+# Both install on Windows without extra tools.
+Pillow>=10,<14
+pypdf>=4,<7
+
 # HTML -> PDF. Optional: on Windows it also needs GTK/Pango (see README).
 # If it cannot load, the app falls back to the browser's "Save as PDF".
 weasyprint
+
+# Postgres driver — only needed if DATABASE_URL points at Render Postgres
+# (SQLite works without it; the app auto-detects the database from DATABASE_URL).
+psycopg2-binary>=2.9,<3
+
+# Production WSGI server (used by Render; `python run.py` still works locally)
+gunicorn>=21,<24
 
 # Tests
 pytest

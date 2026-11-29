@@ -107,6 +107,11 @@ class Profile(db.Model):
     summary = db.Column(db.Text)
     public_slug = db.Column(db.String(80), unique=True, nullable=False, index=True)
     is_public = db.Column(db.Boolean, default=False, nullable=False)
+    # Template gallery choices. Empty accent = the template's own default colour.
+    resume_template = db.Column(db.String(80), default="it", nullable=False)
+    resume_accent = db.Column(db.String(7), default="")
+    portfolio_template = db.Column(db.String(80), default="classic", nullable=False)
+    portfolio_accent = db.Column(db.String(7), default="")
 
 
 class Education(db.Model):
@@ -142,6 +147,8 @@ class Certification(db.Model):
     date = db.Column(db.Date)
     credential_url = db.Column(db.String(255))
     file_path = db.Column(db.String(255))  # optional uploaded certificate
+    # False until the owner previews the upload and clicks "Confirm".
+    file_confirmed = db.Column(db.Boolean, default=False, nullable=False)
 
 
 class Project(BulletsMixin, db.Model):

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ user.name }} | Portfolio</title>
+  {% if profile.headline %}<meta name="description" content="{{ profile.headline }}">{% endif %}
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
+</head>
+{# Dark Dev: near-black code-editor look, monospace headings, green accent,
+   terminal-style section labels and project cards with tag chips. #}
+<body class="dd-body"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
+
+  <header class="dd-topbar">
+    <span class="dd-prompt">~/portfolio</span>
+    <span class="dd-user">{{ user.name }}</span>
+    <nav class="dd-nav">
+      {% for anchor, label in nav %}<a href="#{{ anchor }}">$ {{ label|lower }}</a>{% endfor %}
+    </nav>
+  </header>
+
+  <section class="dd-hero">
+    <p class="dd-kicker">$ whoami</p>
+    <h1 class="dd-name">{{ user.name }}</h1>
+    {% if profile.headline %}<p class="dd-headline">{{ profile.headline }}</p>{% endif %}
+    {% if profile.location %}<p class="dd-loc"># {{ profile.location }}</p>{% endif %}
+    <div class="dd-links">
+      <a href="mailto:{{ user.email }}">mailto:{{ user.email }}</a>
+      {% for url, label in [(profile.github, "github"), (profile.linkedin, "linkedin"), (profile.website, "web")] if url %}
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }} ↗</a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if about_text %}
+  <section id="about" class="dd-section">
+    <h2 class="dd-heading"><span class="dd-prompt-sm">$</span> about</h2>
+    <p class="dd-text">{{ about_text }}</p>
+    {% if profile.bio and profile.summary %}<p class="dd-text">{{ profile.summary }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if skill_groups %}
+  <section id="skills" class="dd-section">
+    <h2 class="dd-heading"><span class="dd-prompt-sm">$</span> skills --grouped</h2>
+    <div class="dd-skills">
+      {% for category, skills in skill_groups %}
+        <div class="dd-skill-card reveal">
+          <h3 class="dd-skill-cat">// {{ category }}</h3>
+          <ul>
+            {% for s in skills %}
+              <li><code>{{ s.name }}</code><span class="dd-level">{{ s.level }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if projects %}
+  <section id="projects" class="dd-section">
+    <h2 class="dd-heading"><span class="dd-prompt-sm">$</span> ls ./projects</h2>
+    <div class="dd-projects">
+      {% for p in projects %}
+        <article class="dd-card reveal">
+          <div class="dd-card-head">
+            <h3>{{ p.title }}</h3>
+            {% if p.dates %}<span class="dd-dates">{{ p.dates }}</span>{% endif %}
+          </div>
+          {% if p.bullets %}
+            <ul class="dd-bullets">
+              {% for b in p.bullets %}<li><span class="dd-arrow">→</span> {{ b }}</li>{% endfor %}
+            </ul>
+          {% elif p.description %}
+            <p class="dd-text">{{ p.description }}</p>
+          {% endif %}
+          {% if p.tech %}
+            <div class="dd-chips">
+              {% for t in p.tech %}<span class="dd-chip">{{ t }}</span>{% endfor %}
+            </div>
+          {% endif %}
+          {% if p.github or p.demo %}
+            <p class="dd-links">
+              {% if p.github %}<a href="{{ p.github }}" target="_blank" rel="noopener noreferrer">[code]</a>{% endif %}
+              {% if p.demo %}<a href="{{ p.demo }}" target="_blank" rel="noopener noreferrer">[demo]</a>{% endif %}
+            </p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if timeline %}
+  <section id="journey" class="dd-section">
+    <h2 class="dd-heading"><span class="dd-prompt-sm">$</span> git log --oneline</h2>
+    <ol class="dd-log">
+      {% for item in timeline %}
+        <li class="dd-log-item reveal">
+          <span class="dd-commit">{{ "%02d"|format(loop.index) }}</span>
+          <div>
+            <span class="dd-kind">{{ item.kind }}</span>
+            <h3>{{ item.title }} <span class="dd-org">@ {{ item.org }}</span></h3>
+            {% if item.dates %}<p class="dd-dates">{{ item.dates }}</p>{% endif %}
+            {% if item.details %}<p class="dd-text">{{ item.details|join(" · ") }}</p>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if certifications or achievements %}
+  <section id="recognition" class="dd-section">
+    <h2 class="dd-heading"><span class="dd-prompt-sm">$</span> cat ./recognition.txt</h2>
+    <div class="dd-recog">
+      {% for c in certifications %}
+        <div class="dd-card dd-card-sm reveal">
+          <h3>{{ c.title }}</h3>
+          <p class="dd-text">{{ [c.issuer, c.date]|select|join(" · ") }}</p>
+          <p class="dd-links">
+            {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">[verify]</a>{% endif %}
+            {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener">[file]</a>{% endif %}
+          </p>
+        </div>
+      {% endfor %}
+      {% for a in achievements %}
+        <div class="dd-card dd-card-sm reveal">
+          <h3>{{ a.title }}</h3>
+          {% if a.description %}<p class="dd-text">{{ a.description }}</p>{% endif %}
+          {% if a.date %}<p class="dd-dates">{{ a.date }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="contact" class="dd-contact">
+    <p class="dd-kicker">$ exit --connect</p>
+    <a class="dd-mail" href="mailto:{{ user.email }}">{{ user.email }}</a>
+  </section>
+
+  <footer class="dd-footer">© {{ now_year }} {{ user.name }} — built with Student Portfolio Management System</footer>
+
+  <button type="button" class="pf-theme-toggle" aria-label="Toggle light mode">◑</button>
+  <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
+</body>
+</html>

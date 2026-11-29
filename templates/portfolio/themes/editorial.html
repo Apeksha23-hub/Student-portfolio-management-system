@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ user.name }} | Portfolio</title>
+  {% if profile.headline %}<meta name="description" content="{{ profile.headline }}">{% endif %}
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
+</head>
+{# Editorial: off-white paper, huge bold headline, thin rules, numbered rows,
+   arch portrait and one slow rotating circular-text badge. Yellow accent. #}
+<body class="ed-body"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
+
+  <header class="ed-topbar">
+    <span class="ed-logo">{{ user.name }}</span>
+    <nav class="ed-nav">
+      {% for anchor, label in nav %}<a href="#{{ anchor }}">{{ label }}</a>{% endfor %}
+    </nav>
+  </header>
+
+  <section class="ed-hero">
+    <div class="ed-hero-text">
+      <p class="ed-kicker">Portfolio — {{ now_year }}</p>
+      <h1 class="ed-name">{{ user.name }}</h1>
+      {% if profile.headline %}<p class="ed-headline">{{ profile.headline }}</p>{% endif %}
+      {% if profile.location %}<p class="ed-loc">{{ profile.location }}</p>{% endif %}
+    </div>
+    <div class="ed-portrait-wrap">
+      <div class="ed-arch">
+        {% if profile.photo_path %}
+          <img src="{{ url_for('static', filename=profile.photo_path) }}" alt="Photo of {{ user.name }}">
+        {% else %}
+          <span class="ed-initials" aria-hidden="true">{{ initials }}</span>
+        {% endif %}
+      </div>
+      <!-- One slow rotating circular text badge (the only animation allowed). -->
+      <div class="ed-badge pf-spin-slow" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <defs><path id="ed-circ" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs>
+          <text><textPath href="#ed-circ">OPEN TO WORK · LET'S TALK · </textPath></text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  {% if about_text %}
+  <section id="about" class="ed-section">
+    <h2 class="ed-heading"><span class="ed-num">01</span> About</h2>
+    <div class="ed-rule"></div>
+    <p class="ed-about">{{ about_text }}</p>
+    {% if profile.bio and profile.summary %}<p class="ed-about">{{ profile.summary }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if skill_groups %}
+  <section id="skills" class="ed-section">
+    <h2 class="ed-heading"><span class="ed-num">02</span> Skills</h2>
+    <div class="ed-rule"></div>
+    <div class="ed-skills">
+      {% for category, skills in skill_groups %}
+        <div class="ed-skill-group">
+          <h3>{{ category }}</h3>
+          <p>{{ skills|map(attribute="name")|join(" · ") }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if projects %}
+  <section id="projects" class="ed-section">
+    <h2 class="ed-heading"><span class="ed-num">03</span> Selected work</h2>
+    <div class="ed-rule"></div>
+    <ol class="ed-projects">
+      {% for p in projects %}
+        <li class="ed-project reveal">
+          <span class="ed-index">{{ "%02d"|format(loop.index) }}</span>
+          <div class="ed-project-body">
+            <div class="ed-project-head">
+              <h3>{{ p.title }}</h3>
+              {% if p.dates %}<span class="ed-dates">{{ p.dates }}</span>{% endif %}
+            </div>
+            {% if p.bullets %}
+              <ul>{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+            {% elif p.description %}
+              <p>{{ p.description }}</p>
+            {% endif %}
+            {% if p.tech %}<p class="ed-tech">{{ p.tech|join(" / ") }}</p>{% endif %}
+            {% if p.github or p.demo %}
+              <p class="ed-links">
+                {% if p.github %}<a href="{{ p.github }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>{% endif %}
+                {% if p.github and p.demo %} · {% endif %}
+                {% if p.demo %}<a href="{{ p.demo }}" target="_blank" rel="noopener noreferrer">Live demo ↗</a>{% endif %}
+              </p>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if timeline %}
+  <section id="journey" class="ed-section">
+    <h2 class="ed-heading"><span class="ed-num">04</span> Journey</h2>
+    <div class="ed-rule"></div>
+    <ol class="ed-timeline">
+      {% for item in timeline %}
+        <li class="ed-tl-item reveal">
+          <span class="ed-tl-kind">{{ item.kind }}</span>
+          <div>
+            <h3>{{ item.title }} <span class="ed-tl-org">— {{ item.org }}</span></h3>
+            {% if item.dates %}<p class="ed-dates">{{ item.dates }}</p>{% endif %}
+            {% if item.details %}<p class="ed-tl-details">{{ item.details|join(" · ") }}</p>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if certifications or achievements %}
+  <section id="recognition" class="ed-section">
+    <h2 class="ed-heading"><span class="ed-num">05</span> Recognition</h2>
+    <div class="ed-rule"></div>
+    <div class="ed-recog">
+      {% for c in certifications %}
+        <div class="ed-recog-item reveal">
+          <h3>{{ c.title }}</h3>
+          <p>{{ [c.issuer, c.date]|select|join(" · ") }}</p>
+          <p class="ed-links">
+            {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">Credential ↗</a>{% endif %}
+            {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener">File</a>{% endif %}
+          </p>
+        </div>
+      {% endfor %}
+      {% for a in achievements %}
+        <div class="ed-recog-item reveal">
+          <h3>{{ a.title }}</h3>
+          {% if a.description %}<p>{{ a.description }}</p>{% endif %}
+          {% if a.date %}<p class="ed-dates">{{ a.date }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="contact" class="ed-contact">
+    <h2>Let's work together</h2>
+    <a class="ed-mail" href="mailto:{{ user.email }}">{{ user.email }}</a>
+    <p class="ed-socials">
+      {% for url, label in [(profile.linkedin, "LinkedIn"), (profile.github, "GitHub"), (profile.website, "Website")] if url %}
+        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+      {% endfor %}
+    </p>
+  </section>
+
+  <footer class="ed-footer">© {{ now_year }} {{ user.name }}</footer>
+
+  <button type="button" class="pf-theme-toggle" aria-label="Toggle dark mode">◐</button>
+  <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
+</body>
+</html>

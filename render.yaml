@@ -1,0 +1,28 @@
+# Render blueprint — deploy with: Render dashboard -> New -> Blueprint -> pick this repo.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: student-portfolio
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # run.py exposes `app` at module level, so gunicorn can serve it directly.
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      # Generate a real secret: Render dashboard -> Environment -> add SECRET_KEY,
+      # or keep generateValue: true and Render fills it in automatically.
+      - key: SECRET_KEY
+        generateValue: true
+      # WeasyPrint needs GTK/Pango which Render does not provide, so the app
+      # uses the browser "Save as PDF" fallback. Setting this skips the
+      # failed-import warning at startup.
+      - key: PDF_ENGINE
+        value: browser
+      # Optional: paste your Gemini key here (leave empty to disable AI features).
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional: paste a Render Postgres internal URL (postgresql://...) to
+      # move the database off the ephemeral disk. Requires psycopg2-binary.
+      - key: DATABASE_URL
+        sync: false

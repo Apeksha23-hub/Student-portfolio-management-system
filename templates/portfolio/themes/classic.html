@@ -17,16 +17,9 @@
     tailwind.config = { theme: { extend: { fontFamily: {
       sans: ['"Segoe UI"', 'Inter', 'system-ui', '-apple-system', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
 </head>
-{% set about_text = profile.bio or profile.summary %}
-{% set nav = [] %}
-{% if about_text %}{% set _ = nav.append(("about", "About")) %}{% endif %}
-{% if skill_groups %}{% set _ = nav.append(("skills", "Skills")) %}{% endif %}
-{% if projects %}{% set _ = nav.append(("projects", "Projects")) %}{% endif %}
-{% if timeline %}{% set _ = nav.append(("journey", "Journey")) %}{% endif %}
-{% if certifications or achievements %}{% set _ = nav.append(("recognition", "Recognition")) %}{% endif %}
-{% set _ = nav.append(("contact", "Contact")) %}
 <body class="bg-white text-slate-600 dark:bg-slate-950 dark:text-slate-400 antialiased">
 
   <!-- Top bar -->
