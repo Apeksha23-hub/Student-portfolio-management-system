@@ -9,7 +9,7 @@ from flask_login import current_user, login_required
 
 from app.resume.engine import available_sections, build_resume
 from app.resume.pdf import html_to_pdf, weasyprint_available
-from app.resume.themes import THEMES, get_theme
+from app.resume.themes import FEATURED_THEMES, THEMES, get_theme
 from app.utils import newest_first, slugify, valid_hex_color
 
 bp = Blueprint("resume", __name__)
@@ -49,6 +49,12 @@ def _render_resume(for_pdf=False, print_mode=False):
 def generator():
     theme_key, sections, project_ids, accent_arg = _read_selection()
     theme = THEMES[theme_key]
+    # The generator shows the 4 featured templates. If the current theme is a
+    # gallery-only one (saved default or ?theme=), append it so its radio is
+    # still rendered and checked.
+    gallery_keys = list(FEATURED_THEMES)
+    if theme_key not in gallery_keys:
+        gallery_keys.append(theme_key)
     projects = newest_first(current_user.projects.all(), "end_date", "start_date")
     # Colour shown in the picker: URL override, else saved choice, else theme default.
     accent = (accent_arg
@@ -57,6 +63,7 @@ def generator():
     return render_template(
         "resume/generator.html",
         themes=THEMES,
+        gallery_keys=gallery_keys,
         theme_key=theme_key,
         section_options=available_sections(current_user, theme_key),
         selected_sections=sections,
@@ -69,6 +76,23 @@ def generator():
         uses_accent=bool(theme.get("uses_accent")),
         saved_theme=current_user.profile.resume_template,
         saved_accent=current_user.profile.resume_accent,
+    )
+
+
+@bp.route("/browse")
+@login_required
+def browse():
+    """
+    Template browsing page: every registered theme with a live miniature
+    preview. Picking one goes back to the generator with ?theme=<key>, where
+    the student can still change sections/accent and download the PDF.
+    """
+    theme_key, _, _, _ = _read_selection()
+    return render_template(
+        "resume/browse.html",
+        themes=THEMES,
+        theme_key=theme_key,
+        saved_theme=current_user.profile.resume_template,
     )
 
 

@@ -1,7 +1,8 @@
 # Student Portfolio Management System
 
 A Flask web app where students store their academic and professional details once,
-then generate a professional PDF resume (six themes) and a shareable public portfolio
+then generate a professional PDF resume (24 themes: 4 featured on the
+generator + 20 more on the browse page) and a shareable public portfolio
 page (five themes). An LLM (Google Gemini free tier) is used **only** to improve
 text — never to build layouts or generate documents — and the app works fully
 without it.
@@ -144,7 +145,7 @@ app/            application package (factory, models, forms, blueprints)
   main/         dashboard, home
   profile/      7 profile-module blueprints (education, skills, …)
   portfolio/    public portfolio + share settings + theme registry (5 themes)
-  resume/       PDF/HTML resume generator (6 themes) + engine + themes registry
+  resume/       PDF/HTML resume generator (24 themes) + engine + themes registry
   ai/           Gemini improve-text endpoint
 templates/      Jinja2 templates
 static/         CSS, JS, uploads/ (photos, certificates)
@@ -162,13 +163,19 @@ Both galleries follow the same pattern: **one config entry + one template +
 one CSS file**. Data logic lives in one place, so a new design never touches
 business logic and the LLM is never involved in rendering.
 
-### Resume themes (`/resume/`)
+### Resume themes (`/resume/` and `/resume/browse`)
 
-Themes are declared in `app/resume/themes.py` (`THEMES`). To add one:
+Themes are declared in `app/resume/themes.py` (`THEMES`). The generator page
+(`/resume/`) shows only the four keys in `FEATURED_THEMES` plus a "Browse more
+templates" link. `/resume/browse` lists **every** theme with a live miniature
+preview; picking one returns to the generator with `?theme=<key>` so sections,
+projects, accent and PDF download all still work there.
+
+To add a **featured** theme:
 
 1. Copy an entry in `THEMES` and change `name`, `description`, `sections`,
    `max_*` limits and set `"uses_accent": True` + `"accent_default"` if the
-   design uses an accent colour.
+   design uses an accent colour. Add its key to `FEATURED_THEMES`.
 2. Create `templates/resume/theme_<key>.html` extending
    `resume/base_resume.html` (override the `header` block, or the `content`
    block for custom layouts like the two-column Modern theme). Reuse the
@@ -178,7 +185,16 @@ Themes are declared in `app/resume/themes.py` (`THEMES`). To add one:
    Accent colour is available as the CSS variable `--accent` (validated
    `#RRGGBB`, falls back to the theme default).
 
-The generator page shows live miniature previews (scaled iframes of
+To add a **browse-gallery** theme (no generator slot needed):
+
+1. Copy any gallery entry (e.g. `"sunset"`) in `THEMES`, change `key`, `name`,
+   `description` and `accent_default`, and keep
+   `"template": "resume/theme_custom.html"`.
+2. Create `static/css/resume_<key>.css` — copy an existing gallery CSS file
+   (e.g. `resume_sunset.css`) and restyle fonts, colours, header, section
+   titles and entries. The markup is shared, so only CSS differs.
+
+The generator and browse pages show live miniature previews (scaled iframes of
 `/resume/preview?theme=<key>`), and "Save as my default" stores the choice in
 `profiles.resume_template` / `resume_accent`.
 

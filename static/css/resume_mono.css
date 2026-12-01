@@ -1,0 +1,72 @@
+@page { size: A4; margin: 15mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 10pt;
+  line-height: 1.45;
+  color: #000000;
+}
+a { color: #000000; text-decoration: underline; }
+
+@media screen {
+  body { background: #e5e7eb; padding: 20px 0; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 15mm;
+          background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.15); }
+}
+@media screen and (max-width: 820px) {
+  .page { width: auto; min-height: 0; margin: 0 8px; padding: 8mm; }
+}
+
+.header { text-align: left; margin-bottom: 10pt; }
+.name { margin: 0; font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 20pt;
+        font-weight: 700; letter-spacing: 2pt;
+        text-transform: uppercase; color: #000000; line-height: 1.15; }
+.headline { margin: 3pt 0 0; font-size: 10pt; font-style: normal;
+             color: #444444; }
+.contact { margin: 5pt 0 0; font-size: 9.5pt; color: #444444; }
+.contact span { white-space: nowrap; }
+.contact span + span::before { content: "  |  "; color: #555555; white-space: pre; }
+
+.section { margin-top: 9pt; page-break-inside: avoid; break-inside: avoid; }
+.section-title {
+  margin: 0 0 4pt; font-size: 10pt; font-weight: 700;
+  letter-spacing: 2.5pt; text-transform: uppercase; color: #000000;
+  border-bottom: 0.5pt solid #999999; padding-bottom: 2pt; page-break-after: avoid; break-after: avoid;
+}
+
+.entry { margin-bottom: 5pt; 
+         page-break-inside: avoid; break-inside: avoid; }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; }
+.entry-title { font-weight: 700; font-family: "Cascadia Mono", Consolas, "Courier New", monospace; }
+.entry-sub, .entry-tech { color: #444444; }
+.entry-tech { font-style: italic; }
+.entry-date { white-space: nowrap; color: #444444; }
+.entry-date-inline { color: #444444; }
+.entry-links, .entry-meta { font-size: 9.5pt; color: #444444; }
+
+ul { margin: 1.5pt 0 0; padding-left: 13pt; }
+li { margin: 0 0 1.2pt; }
+.compact-list { padding-left: 13pt; }
+.compact-list .entry { margin-bottom: 1.5pt; }
+
+.summary { margin: 0; text-align: justify; }
+
+.skills { border-collapse: collapse; }
+.skills td { padding: 0 0 1.5pt; vertical-align: top; }
+.skill-cat { font-weight: 700; padding-right: 8pt !important; white-space: nowrap;
+             color: #000000; font-family: "Cascadia Mono", Consolas, "Courier New", monospace; }
+
+.details { border-collapse: collapse; }
+.details td { padding: 0 0 1.5pt; vertical-align: top; }
+.detail-label { font-weight: 700; width: 30mm; color: #000000; }
+
+.edu-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.edu-table th, .edu-table td { border: 0.5pt solid #999999; padding: 2.5pt 4pt;
+                               text-align: left; vertical-align: top; }
+.edu-table th { font-weight: 700; background: #f3f4f6; }
+.nowrap { white-space: nowrap; }
+
+.empty-note { color: #444444; text-align: center; margin-top: 40pt; }
+a { color: #000; text-decoration: underline; } .section-title { color: #000; } .skill-cat, .detail-label { color: #000; }
+.header { border-bottom: 0.75pt solid #000000; padding-bottom: 6pt; }

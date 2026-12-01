@@ -25,7 +25,8 @@
     <fieldset>
       <legend class="text-sm font-semibold" style="color: var(--forest);">Template</legend>
       <div class="mt-2 grid grid-cols-2 gap-3">
-        {% for key, t in themes.items() %}
+        {% for key in gallery_keys %}
+          {% set t = themes[key] %}
           <label class="theme-card relative flex flex-col rounded-xl border cursor-pointer transition overflow-hidden"
                  style="{% if key == theme_key %}
                           border-color: var(--burgundy); box-shadow: 0 0 0 1px var(--burgundy);
@@ -48,6 +49,12 @@
           </label>
         {% endfor %}
       </div>
+      <a href="{{ url_for('resume.browse') }}"
+         class="mt-3 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-3 text-sm font-semibold transition"
+         style="border-color: rgba(47,93,76,0.4); color: var(--forest);">
+        Browse more templates
+        <span class="badge" style="background: var(--sage-bg); color: var(--forest);">{{ themes|length }} total</span>
+      </a>
     </fieldset>
 
     <!-- Accent colour (only for templates that use one) -->

@@ -1,0 +1,72 @@
+@page { size: A4; margin: 15mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  color: #3f3f46;
+}
+a { color: #DB2777; text-decoration: underline; }
+
+@media screen {
+  body { background: #e5e7eb; padding: 20px 0; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 15mm;
+          background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.15); }
+}
+@media screen and (max-width: 820px) {
+  .page { width: auto; min-height: 0; margin: 0 8px; padding: 8mm; }
+}
+
+.header { text-align: center; margin-bottom: 12pt; }
+.name { margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 24pt;
+        font-weight: 700; letter-spacing: 0.5pt;
+        text-transform: none; color: #DB2777; line-height: 1.15; }
+.headline { margin: 3pt 0 0; font-size: 11pt; font-style: normal;
+             color: #9ca3af; }
+.contact { margin: 5pt 0 0; font-size: 9.5pt; color: #9ca3af; }
+.contact span { white-space: nowrap; }
+.contact span + span::before { content: "  |  "; color: #555555; white-space: pre; }
+
+.section { margin-top: 9pt; page-break-inside: avoid; break-inside: avoid; }
+.section-title {
+  margin: 0 0 4pt; font-size: 10.5pt; font-weight: 700;
+  letter-spacing: 0.5pt; text-transform: none; color: #DB2777;
+  display: inline-block; border: 1pt solid #DB2777; border-radius: 10pt; padding: 1pt 9pt; page-break-after: avoid; break-after: avoid;
+}
+
+.entry { margin-bottom: 6pt; padding: 5pt 7pt; border: 0.6pt solid #999999; border-radius: 3pt;
+         page-break-inside: avoid; break-inside: avoid; }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; }
+.entry-title { font-weight: 700; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+.entry-sub, .entry-tech { color: #9ca3af; }
+.entry-tech { font-style: italic; }
+.entry-date { white-space: nowrap; color: #9ca3af; }
+.entry-date-inline { color: #9ca3af; }
+.entry-links, .entry-meta { font-size: 9.5pt; color: #9ca3af; }
+
+ul { margin: 1.5pt 0 0; padding-left: 13pt; }
+li { margin: 0 0 1.2pt; }
+.compact-list { padding-left: 13pt; }
+.compact-list .entry { margin-bottom: 1.5pt; }
+
+.summary { margin: 0; text-align: justify; }
+
+.skills { border-collapse: collapse; }
+.skills td { padding: 0 0 1.5pt; vertical-align: top; }
+.skill-cat { font-weight: 700; padding-right: 8pt !important; white-space: nowrap;
+             color: #DB2777; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+
+.details { border-collapse: collapse; }
+.details td { padding: 0 0 1.5pt; vertical-align: top; }
+.detail-label { font-weight: 700; width: 30mm; color: #DB2777; }
+
+.edu-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.edu-table th, .edu-table td { border: 0.5pt solid #999999; padding: 2.5pt 4pt;
+                               text-align: left; vertical-align: top; }
+.edu-table th { font-weight: 700; background: #f3f4f6; }
+.nowrap { white-space: nowrap; }
+
+.empty-note { color: #9ca3af; text-align: center; margin-top: 40pt; }
+.entry { background: rgba(219,39,119,0.05); }
+.header { border-bottom: 2.5pt solid #DB2777; padding-bottom: 8pt; }

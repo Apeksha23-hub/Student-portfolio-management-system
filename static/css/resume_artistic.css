@@ -1,0 +1,72 @@
+@page { size: A4; margin: 15mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  color: #3b2f2f;
+}
+a { color: #C05621; text-decoration: underline; }
+
+@media screen {
+  body { background: #e5e7eb; padding: 20px 0; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding: 15mm;
+          background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.15); }
+}
+@media screen and (max-width: 820px) {
+  .page { width: auto; min-height: 0; margin: 0 8px; padding: 8mm; }
+}
+
+.header { text-align: left; margin-bottom: 12pt; }
+.name { margin: 0; font-family: "Trebuchet MS", Verdana, Arial, sans-serif; font-size: 24pt;
+        font-weight: 700; letter-spacing: 0.5pt;
+        text-transform: none; color: #C05621; line-height: 1.15; }
+.headline { margin: 3pt 0 0; font-size: 11pt; font-style: italic;
+             color: #8a7364; }
+.contact { margin: 5pt 0 0; font-size: 9.5pt; color: #8a7364; }
+.contact span { white-space: nowrap; }
+.contact span + span::before { content: "  |  "; color: #555555; white-space: pre; }
+
+.section { margin-top: 9pt; page-break-inside: avoid; break-inside: avoid; }
+.section-title {
+  margin: 0 0 4pt; font-size: 11pt; font-weight: 700;
+  letter-spacing: 1.2pt; text-transform: uppercase; color: #3b2f2f;
+  border-left: 4pt solid #C05621; padding-left: 8pt; page-break-after: avoid; break-after: avoid;
+}
+
+.entry { margin-bottom: 6pt; padding: 5pt 7pt; border: 0.6pt solid #999999; border-radius: 3pt;
+         page-break-inside: avoid; break-inside: avoid; }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; }
+.entry-title { font-weight: 700; font-family: "Trebuchet MS", Verdana, Arial, sans-serif; }
+.entry-sub, .entry-tech { color: #8a7364; }
+.entry-tech { font-style: italic; }
+.entry-date { white-space: nowrap; color: #8a7364; }
+.entry-date-inline { color: #8a7364; }
+.entry-links, .entry-meta { font-size: 9.5pt; color: #8a7364; }
+
+ul { margin: 1.5pt 0 0; padding-left: 13pt; }
+li { margin: 0 0 1.2pt; }
+.compact-list { padding-left: 13pt; }
+.compact-list .entry { margin-bottom: 1.5pt; }
+
+.summary { margin: 0; text-align: justify; }
+
+.skills { border-collapse: collapse; }
+.skills td { padding: 0 0 1.5pt; vertical-align: top; }
+.skill-cat { font-weight: 700; padding-right: 8pt !important; white-space: nowrap;
+             color: #C05621; font-family: "Trebuchet MS", Verdana, Arial, sans-serif; }
+
+.details { border-collapse: collapse; }
+.details td { padding: 0 0 1.5pt; vertical-align: top; }
+.detail-label { font-weight: 700; width: 30mm; color: #C05621; }
+
+.edu-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.edu-table th, .edu-table td { border: 0.5pt solid #999999; padding: 2.5pt 4pt;
+                               text-align: left; vertical-align: top; }
+.edu-table th { font-weight: 700; background: #f3f4f6; }
+.nowrap { white-space: nowrap; }
+
+.empty-note { color: #8a7364; text-align: center; margin-top: 40pt; }
+.entry { background: rgba(192,86,33,0.04); }
+.name { border-bottom: 2pt solid #C05621; padding-bottom: 3pt; display: inline-block; }

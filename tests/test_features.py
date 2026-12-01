@@ -6,7 +6,8 @@ Covers:
     tiny images rejected, photo minimum size)
   - Certificate confirm / re-upload flow and ownership checks
   - Unconfirmed certificate files are never linked publicly
-  - All 6 resume themes render; invalid theme/accent fall back safely
+  - All resume themes render (featured + browse gallery); invalid theme/accent fall back safely
+  - /resume/browse lists every theme and requires login
   - Saving a resume template persists
   - All 5 portfolio themes render publicly; private stays 404
   - Portfolio preview route requires login; saving persists
@@ -23,6 +24,7 @@ from pypdf import PdfWriter
 
 from app import ensure_schema
 from app.models import Certification, Profile
+from app.resume.themes import FEATURED_THEMES, THEMES as RESUME_THEMES_REGISTRY
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +216,8 @@ class TestCertificateConfirm:
 # Resume template gallery
 # ---------------------------------------------------------------------------
 
-RESUME_THEMES = ["it", "college", "classic", "modern", "minimal", "bold"]
+# Every registered resume theme (featured + browse-gallery) must render.
+RESUME_THEMES = list(RESUME_THEMES_REGISTRY)
 PORTFOLIO_THEMES = ["classic", "editorial", "dark_dev", "sidebar", "warm"]
 
 
@@ -270,6 +273,30 @@ class TestResumeThemes:
         resp = auth_client_a.get("/resume/")
         assert resp.status_code == 200
         assert b"Minimal" in resp.data
+
+    def test_generator_shows_only_featured_plus_browse_link(self, auth_client_a, user_a):
+        resp = auth_client_a.get("/resume/")
+        assert resp.status_code == 200
+        # Featured templates are shown as selectable cards...
+        for key in FEATURED_THEMES:
+            assert f'value="{key}"'.encode() in resp.data
+        # ...but gallery-only themes are NOT radio options on this page.
+        for key in RESUME_THEMES:
+            if key not in FEATURED_THEMES:
+                assert f'name="theme" value="{key}"'.encode() not in resp.data
+        # The browse link is present.
+        assert b"/resume/browse" in resp.data
+
+    def test_browse_page_lists_every_theme(self, auth_client_a, user_a):
+        resp = auth_client_a.get("/resume/browse")
+        assert resp.status_code == 200
+        for key, theme in RESUME_THEMES_REGISTRY.items():
+            assert theme["name"].encode() in resp.data
+
+    def test_browse_requires_login(self, client):
+        resp = client.get("/resume/browse", follow_redirects=False)
+        assert resp.status_code == 302
+        assert "/auth/login" in resp.headers["Location"]
 
 
 # ---------------------------------------------------------------------------

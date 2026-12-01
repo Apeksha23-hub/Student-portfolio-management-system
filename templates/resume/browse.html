@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Browse resume templates{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">
+        Resume templates
+      </h1>
+      <p class="text-sm mt-1" style="color: var(--color-muted);">
+        {{ themes|length }} designs. Pick one to open it in the resume generator —
+        you can still change sections, projects and accent colour there.
+      </p>
+    </div>
+    <a href="{{ url_for('resume.generator') }}"
+       class="btn-secondary text-sm">&larr; Back to generator</a>
+  </div>
+
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {% for key, t in themes.items() %}
+      <a href="{{ url_for('resume.generator', theme=key) }}"
+         class="theme-card group flex flex-col rounded-xl border bg-white overflow-hidden transition hover:shadow-lg"
+         style="{% if key == theme_key %}
+                  border-color: var(--burgundy); box-shadow: 0 0 0 1px var(--burgundy);
+                {% else %}
+                  border-color: rgba(47,93,76,0.2);
+                {% endif %}">
+        <span class="theme-thumb block" data-thumb>
+          <iframe src="{{ url_for('resume.preview') }}?theme={{ key }}" loading="lazy"
+                  scrolling="no" tabindex="-1" title="{{ t.name }} preview"></iframe>
+        </span>
+        <span class="block px-3 py-2.5">
+          <span class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold leading-tight" style="color: var(--forest);">{{ t.name }}</span>
+            {% if t.get('uses_accent') and t.get('accent_default') %}
+              <span class="inline-block h-4 w-4 rounded-full border"
+                    style="background: {{ t.accent_default }}; border-color: rgba(0,0,0,0.15);"></span>
+            {% endif %}
+          </span>
+          <span class="block text-[11px] leading-snug mt-1" style="color: var(--color-muted);">{{ t.description }}</span>
+          <span class="mt-2 inline-flex items-center text-xs font-semibold"
+                style="color: var(--burgundy);">Use this template &rarr;</span>
+        </span>
+        {% if key == theme_key %}
+          <span class="badge absolute top-1.5 right-1.5" style="background: var(--burgundy); color: #fff;">Current</span>
+        {% elif key == saved_theme %}
+          <span class="badge absolute top-1.5 right-1.5" style="background: var(--sage-bg); color: var(--forest);">Default</span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </div>
+
+</section>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  /* Miniature live previews inside the gallery cards (same technique as the
+     resume generator page: render at 794px wide, scale down with CSS). */
+  .theme-card { position: relative; }
+  .theme-thumb { position: relative; display: block; aspect-ratio: 210 / 297;
+                 background: #fff; border-bottom: 1px solid rgba(47,93,76,0.12); overflow: hidden; }
+  .theme-thumb iframe { position: absolute; top: 0; left: 0; border: 0;
+                        width: 794px; height: 1123px; transform-origin: top left;
+                        pointer-events: none; background: #fff; }
+</style>
+<script>
+  // Scale each preview iframe down to fit its card.
+  (function () {
+    function fitThumbs() {
+      document.querySelectorAll("[data-thumb]").forEach(function (thumb) {
+        var frameEl = thumb.querySelector("iframe");
+        if (!frameEl || !thumb.clientWidth) return;
+        var scale = thumb.clientWidth / 794;
+        frameEl.style.transform = "scale(" + scale + ")";
+        thumb.style.height = Math.round(1123 * scale) + "px";
+      });
+    }
+    window.addEventListener("resize", fitThumbs);
+    window.addEventListener("load", fitThumbs);
+    fitThumbs();
+  })();
+</script>
+{% endblock %}
