@@ -23,7 +23,7 @@ def _is_safe_next(target):
 @bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("main.dashboard"))
+        return redirect(url_for("main.home_portfolio"))
 
     form = RegisterForm()
     if form.validate_on_submit():
@@ -41,7 +41,7 @@ def register():
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("main.dashboard"))
+        return redirect(url_for("main.home_portfolio"))
 
     form = LoginForm()
     if form.validate_on_submit():
@@ -53,7 +53,7 @@ def login():
             login_user(user, remember=form.remember.data)
             flash(f"Welcome back, {user.name}!", "success")
             next_page = request.args.get("next")
-            return redirect(next_page if _is_safe_next(next_page) else url_for("main.dashboard"))
+            return redirect(next_page if _is_safe_next(next_page) else url_for("main.home_portfolio"))
     return render_template("auth/login.html", form=form)
 
 

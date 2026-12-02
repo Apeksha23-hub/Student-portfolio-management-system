@@ -1,0 +1,36 @@
+{# App navigation bar injected at the top of the logged-in home-page
+   portfolio (/home). The portfolio theme templates are standalone pages
+   without the app navbar, so this slim bar gives access to Home, Dashboard,
+   Profile, Resume and Logout. Rendered only for the owner. #}
+<nav class="pf-user-nav" aria-label="Portfolio navigation">
+  <a class="pf-user-nav-brand" href="{{ url_for('main.home_portfolio') }}">My Portfolio</a>
+  <div class="pf-user-nav-links">
+    <a href="{{ url_for('main.home_portfolio') }}">Home</a>
+    <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('profile.edit_profile') }}">Profile</a>
+    <a href="{{ url_for('resume.generator') }}">Resume</a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="pf-user-nav-logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Log out</button>
+    </form>
+  </div>
+</nav>
+<style>
+  .pf-user-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding: 10px 18px;
+    background: #2F5D4C; color: #FFF9F4;
+    font: 500 14px/1.4 "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  .pf-user-nav a { color: #FFF9F4; text-decoration: none; opacity: 0.9; }
+  .pf-user-nav a:hover { opacity: 1; text-decoration: underline; }
+  .pf-user-nav-brand { font-weight: 800; letter-spacing: 0.02em; }
+  .pf-user-nav-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .pf-user-nav-logout { margin: 0; }
+  .pf-user-nav-logout button {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    color: #FFF9F4; font: inherit; opacity: 0.9;
+  }
+  .pf-user-nav-logout button:hover { opacity: 1; text-decoration: underline; }
+</style>

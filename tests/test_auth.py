@@ -72,7 +72,7 @@ def test_register_mismatched_passwords(client):
 # ---------------------------------------------------------------------------
 
 def test_login_success(client):
-    """Valid credentials redirect to the dashboard."""
+    """Valid credentials redirect to the student's home page."""
     # Register first.
     client.post(
         "/auth/register",
@@ -89,7 +89,7 @@ def test_login_success(client):
         follow_redirects=False,
     )
     assert resp.status_code == 302
-    assert "/dashboard" in resp.headers["Location"]
+    assert "/home" in resp.headers["Location"]
 
 
 def test_login_wrong_password(client):
@@ -129,11 +129,11 @@ def test_login_unknown_email(client):
 
 @pytest.mark.parametrize("path", [
     "/dashboard",
+    "/home",
     "/profile/",
     "/resume/",
     "/resume/preview",
     "/resume/download",
-    "/share",
 ])
 def test_protected_routes_redirect_when_logged_out(client, path):
     """Unauthenticated requests to protected routes redirect to login."""

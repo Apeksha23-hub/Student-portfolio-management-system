@@ -1,0 +1,24 @@
+{# Floating "Share" button injected on the logged-in home-page portfolio.
+   Links to the dashboard's share section. Uses var(--accent) so it matches
+   the theme's accent colour when the theme defines one. #}
+<a href="{{ url }}" class="pf-share-fab" aria-label="Share your portfolio">
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+       stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+    <line x1="8.6" y1="10.7" x2="15.4" y2="6.3"/><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"/>
+  </svg>
+  Share
+</a>
+<style>
+  .pf-share-fab {
+    position: fixed; top: 14px; right: 14px; z-index: 9999;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 999px;
+    background: var(--accent, #2F5D4C); color: #fff;
+    font: 600 13px/1 "Segoe UI", Inter, system-ui, sans-serif;
+    text-decoration: none; letter-spacing: 0.02em;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .pf-share-fab:hover { transform: translateY(-1px); filter: brightness(1.12); color: #fff; }
+</style>

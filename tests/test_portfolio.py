@@ -97,7 +97,55 @@ class TestShareToggle:
             profile = Profile.query.filter_by(user_id=user_a["id"]).first()
             assert profile.is_public is False
 
-    def test_share_page_requires_login(self, client):
+    def test_share_page_is_removed(self, client):
+        """GET /share no longer exists (the page moved to the dashboard)."""
         resp = client.get("/share", follow_redirects=False)
+        assert resp.status_code == 405
+
+    def test_share_post_requires_login(self, client):
+        resp = client.post("/share", data={"is_public": "y"}, follow_redirects=False)
         assert resp.status_code == 302
         assert "/auth/login" in resp.headers["Location"]
+
+    def test_home_portfolio_when_logged_in(self, app, auth_client_a, user_a):
+        """Logged-in users see their own portfolio on their home page (/home)."""
+        resp = auth_client_a.get("/home")
+        assert resp.status_code == 200
+        assert b"User A" in resp.data
+        # App navigation bar and the floating Share button are both present.
+        assert b"pf-user-nav" in resp.data
+        assert b"/dashboard" in resp.data
+        assert b"pf-share-fab" in resp.data
+        assert b"/dashboard#share" in resp.data
+
+    def test_home_portfolio_requires_login(self, client):
+        resp = client.get("/home", follow_redirects=False)
+        assert resp.status_code == 302
+        assert "/auth/login" in resp.headers["Location"]
+
+    def test_root_shows_marketing_page_even_when_logged_in(self, auth_client_a, user_a):
+        """/ is the public website home page for everyone, logged in or not."""
+        resp = auth_client_a.get("/")
+        assert resp.status_code == 200
+        assert b"One profile" in resp.data
+
+    def test_home_portfolio_placeholder_for_empty_profile(self, app, client):
+        """A brand-new account with no details gets sample portfolio text."""
+        client.post("/auth/register",
+                    data={"name": "New Student", "email": "new@test.com",
+                          "password": "Password1!", "confirm_password": "Password1!"},
+                    follow_redirects=False)
+        client.post("/auth/login",
+                    data={"email": "new@test.com", "password": "Password1!"},
+                    follow_redirects=False)
+        resp = client.get("/home")
+        assert resp.status_code == 200
+        assert b"Aspiring Software Engineer" in resp.data
+        assert b"Task Manager Web App" in resp.data
+        assert b"New Student" in resp.data
+
+    def test_home_guest_sees_marketing_page(self, client):
+        """Visitors who are not logged in still see the normal home page."""
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert b"One profile" in resp.data

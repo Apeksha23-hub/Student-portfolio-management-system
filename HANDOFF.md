@@ -4,9 +4,50 @@ Project root: `D:\mini_project\Student-portfolio-management-system`
 Stack: Flask 3 + Flask-SQLAlchemy + Flask-Login + WTForms, SQLite (`instance/app.db`),
 Pillow/pypdf upload validation, optional WeasyPrint PDF, segno QR, Gemini text-help only.
 
-## Status: all work complete, 144 tests passing
+## Status: all work complete, 150 tests passing
 
-Latest verified: `.venv\Scripts\python -m pytest tests -q` → **144 passed**.
+Latest verified: `.venv\Scripts\python -m pytest tests -q` → **150 passed**.
+
+## Routing model (2026-12-02, second pass)
+
+- `/` is ALWAYS the public marketing home page (guests and logged-in users).
+- `/home` (login_required, `main.home_portfolio`) is the student's own home:
+  saved portfolio theme + injected app nav bar (`_user_nav.html`: Home,
+  Dashboard, Profile, Resume, Logout POST) + Share FAB (`_share_fab.html`).
+  Empty profiles get placeholder text via `build_portfolio(placeholder=True)`.
+- Login/register land on `/home` by default (`?next=` still respected);
+  base.html "Home" nav link points to `/home` when authenticated.
+- `portfolio_html()` accepts `inject_top` (after `<body>`) and
+  `inject_before_body` (before `</body>`) for these additions — theme
+  templates stay untouched.
+
+## Latest change (2026-12-02): home-page portfolio + palette refresh + dashboard share
+
+- **Palettes**: `classic` → berry/mauve/petal/butter (#601D49 #BD5579 #EA9D9D
+  #FFEBB8, custom Tailwind scales `brand`/`mauve`/`petal`/`butter` in
+  classic.html + portfolio_classic.css); `editorial` → sage/green
+  (#9CB080 #618764 #2B5748 #273338); `sidebar` → cream/olive
+  (#F6F0D7 #C5D89D #9CAB84 #89986D, accent #5F6B45 derived darker for contrast).
+  `dark_dev` and `warm` untouched.
+- **Home page**: `main.home()` renders the logged-in student's saved portfolio
+  theme via `portfolio_html()` (app/portfolio/routes.py); guests get home.html.
+  `_portfolio_is_empty()` detects fresh accounts → `build_portfolio(placeholder=True)`
+  fills EMPTY sections with sample text + `_HeadlineProxy` for headline.
+  Share FAB injected before `</body>` via `templates/portfolio/_share_fab.html`
+  (uses `var(--accent, #2F5D4C)` fallback).
+- **Dashboard share section**: `/dashboard#share` contains visibility toggle,
+  link+copy, QR, template gallery — `templates/portfolio/_share_panel.html`
+  included by dashboard.html; data from `share_context()` in portfolio/routes.
+  `/share` is POST-only now (visibility toggle → redirect dashboard#share);
+  GET returns 405. `templates/portfolio/share.html` deleted; nav "Share" link removed.
+- `build_portfolio(user, placeholder=False)` — placeholder fills only EMPTY
+  sections; stats/nav now derive from displayed data.
+- **Dark mode removed** from classic/editorial/sidebar: no `dark:` classes,
+  no `html[data-theme="dark"]` CSS, no `.pf-theme-toggle` button (dark_dev
+  and warm keep their toggle — untouched per request). Palettes are now the
+  actual surfaces: editorial bg sage-paper #EDF0DC + #9CB080 arch + #618764/
+  #2B5748 accents; sidebar cream #F6F0D7 + olive #89986D panel + #C5D89D/
+  #9CAB84 fills; classic berry gradient hero/contact.
 
 ## Feature set already implemented
 
@@ -34,8 +75,9 @@ Latest verified: `.venv\Scripts\python -m pytest tests -q` → **144 passed**.
    (classic, editorial, dark_dev, sidebar, warm), templates in
    `templates/portfolio/themes/`, CSS in `static/css/portfolio_*.css`,
    shared `portfolio_shared.css` + `static/js/portfolio.js`. Public
-   `/portfolio/<slug>` enforces private→404 for every theme; `/share` gallery +
-   `/share/preview/<key>` (login required, own data) + `/share/template` POST.
+   `/portfolio/<slug>` enforces private→404 for every theme; template gallery +
+   link/QR/visibility live at `/dashboard#share`; `/share/preview/<key>`
+   (login required, own data) + POST `/share/template` + POST `/share` (toggle).
 6. **Render deployment** — `render.yaml` blueprint, `gunicorn` + `psycopg2-binary`
    in requirements, README deploy section. Caveat: free tier = ephemeral disk,
    SQLite + uploads lost on redeploy; Postgres via `DATABASE_URL` supported.

@@ -35,10 +35,97 @@ def _timeline(user):
     return sorted(items, key=lambda x: x["sort"], reverse=True)
 
 
-def build_portfolio(user):
+# ---------------------------------------------------------------------------
+# Placeholder content for brand-new accounts
+#
+# Only used by the logged-in home-page preview when the student has not
+# entered ANY details yet, so the page never looks broken. Public portfolios,
+# share previews and resumes always show real saved data only.
+# ---------------------------------------------------------------------------
+
+_PLACEHOLDER_ABOUT = (
+    "Aspiring software engineer and final-year student. I enjoy building "
+    "small, useful web applications and learning how things work under the "
+    "hood. This portfolio is a preview — replace it with your own story."
+)
+
+_PLACEHOLDER_SKILLS = [
+    ("Languages", [
+        {"name": "Python", "level": "Intermediate", "percent": 55},
+        {"name": "JavaScript", "level": "Beginner", "percent": 30},
+        {"name": "SQL", "level": "Intermediate", "percent": 55},
+    ]),
+    ("Frameworks & Tools", [
+        {"name": "Flask", "level": "Advanced", "percent": 80},
+        {"name": "Git", "level": "Intermediate", "percent": 55},
+        {"name": "Figma", "level": "Beginner", "percent": 30},
+    ]),
+]
+
+_PLACEHOLDER_PROJECTS = [
+    {
+        "title": "Task Manager Web App",
+        "tech": ["Flask", "SQLite", "HTML/CSS"],
+        "dates": "2025",
+        "bullets": ["Built a Flask app for tracking daily tasks with login.",
+                    "Designed a simple SQLite schema for users and tasks."],
+        "description": "", "github": "", "demo": "",
+    },
+    {
+        "title": "Study Notes Portal",
+        "tech": ["JavaScript", "CSS"],
+        "dates": "2024",
+        "bullets": ["Created a static portal to organise class notes."],
+        "description": "", "github": "", "demo": "",
+    },
+]
+
+_PLACEHOLDER_TIMELINE = [
+    {"kind": "Education", "sort": (2026, 6), "title": "B.E. Computer Engineering",
+     "org": "Your University", "dates": "2022 - 2026",
+     "details": ["CGPA: 8.5 / 10"]},
+    {"kind": "Internship", "sort": (2025, 6), "title": "Software Development Intern",
+     "org": "Your Company", "dates": "Jun 2025 - Aug 2025",
+     "details": ["Worked on internal tools and fixed small bugs."]},
+]
+
+_PLACEHOLDER_CERTS = [
+    {"title": "Python for Everybody", "issuer": "Coursera", "date": "Jan 2025",
+     "url": "", "file": None},
+    {"title": "Web Development Basics", "issuer": "Example Institute", "date": "Nov 2024",
+     "url": "", "file": None},
+]
+
+_PLACEHOLDER_ACHIEVEMENTS = [
+    {"title": "Winner — College Tech Fest", "description": "Led a small team project.",
+     "date": "Mar 2025"},
+]
+
+
+class _HeadlineProxy:
+    """
+    Wraps the real profile so templates can read every attribute normally,
+    but an empty headline falls back to friendly placeholder text on the
+    home-page preview. Nothing is written back to the database.
+    """
+
+    def __init__(self, profile):
+        self._profile = profile
+
+    def __getattr__(self, name):
+        value = getattr(self._profile, name)
+        if name == "headline" and not value:
+            return "Aspiring Software Engineer"
+        return value
+
+
+def build_portfolio(user, placeholder=False):
     """
     Gather everything a portfolio template needs from the SAVED database
     rows. Never calls the LLM. Returns a dict every theme template can use.
+
+    placeholder=True (home-page preview for a brand-new account only) fills
+    EMPTY sections with sample text so the page still looks complete.
     """
     profile = user.profile
     groups = {}
@@ -63,35 +150,52 @@ def build_portfolio(user):
     achievements = [{"title": a.title, "description": a.description, "date": month_year(a.date)}
                     for a in newest_first(user.achievements.all(), "date")]
 
+    skill_groups = [(cat, groups[cat]) for cat in sorted(groups, key=lambda c: order.get(c, 99))]
+    timeline = _timeline(user)
+
+    about_text = profile.bio or profile.summary
+    if placeholder:
+        # Fill only the EMPTY sections; anything the student typed stays real.
+        about_text = about_text or _PLACEHOLDER_ABOUT
+        skill_groups = skill_groups or _PLACEHOLDER_SKILLS
+        projects = projects or _PLACEHOLDER_PROJECTS
+        timeline = timeline or _PLACEHOLDER_TIMELINE
+        certifications = certifications or _PLACEHOLDER_CERTS
+        achievements = achievements or _PLACEHOLDER_ACHIEVEMENTS
+        profile = _HeadlineProxy(profile)
+
     name_parts = (user.name or "").split()
     initials = "".join(part[0] for part in name_parts[:2]).upper() if name_parts else "?"
+    skill_total = sum(len(skills) for _, skills in skill_groups)
+    internship_total = sum(1 for item in timeline if item["kind"] == "Internship")
 
     return {
         "profile": profile,
-        "about_text": profile.bio or profile.summary,
-        "skill_groups": [(cat, groups[cat]) for cat in sorted(groups, key=lambda c: order.get(c, 99))],
+        "about_text": about_text,
+        "skill_groups": skill_groups,
         "projects": projects,
-        "timeline": _timeline(user),
+        "timeline": timeline,
         "certifications": certifications,
         "achievements": achievements,
-        "stats": [("Projects", len(projects)), ("Skills", user.skills.count()),
-                  ("Internships", user.internships.count()), ("Certifications", len(certifications))],
+        # Stats count what is actually displayed, so placeholders stay consistent.
+        "stats": [("Projects", len(projects)), ("Skills", skill_total),
+                  ("Internships", internship_total), ("Certifications", len(certifications))],
         "initials": initials,
-        "nav": _nav_sections(profile, groups, projects, user,
+        "nav": _nav_sections(about_text, skill_groups, projects, timeline,
                              certifications, achievements),
     }
 
 
-def _nav_sections(profile, groups, projects, user, certifications, achievements):
+def _nav_sections(about_text, skill_groups, projects, timeline, certifications, achievements):
     """Section anchors for the templates, skipping empty sections."""
     nav = []
-    if profile.bio or profile.summary:
+    if about_text:
         nav.append(("about", "About"))
-    if groups:
+    if skill_groups:
         nav.append(("skills", "Skills"))
     if projects:
         nav.append(("projects", "Projects"))
-    if user.internships.count() or user.education.count():
+    if timeline:
         nav.append(("journey", "Journey"))
     if certifications or achievements:
         nav.append(("recognition", "Recognition"))
@@ -106,7 +210,7 @@ def _nav_sections(profile, groups, projects, user, certifications, achievements)
 PORTFOLIO_THEMES = {
     "classic": {
         "name": "Classic",
-        "description": "The original design: hero banner, cards and a soft gradient contact block.",
+        "description": "The original design in berry, mauve and blush: hero banner, cards and a gradient contact block.",
         "template": "portfolio/themes/classic.html",
         "css": "css/portfolio_classic.css",
         "uses_accent": False,
@@ -114,11 +218,11 @@ PORTFOLIO_THEMES = {
     },
     "editorial": {
         "name": "Editorial",
-        "description": "Magazine style: huge headline, thin rules, numbered project rows and a rotating badge.",
+        "description": "Magazine style in sage and deep green: huge headline, thin rules, numbered project rows and a rotating badge.",
         "template": "portfolio/themes/editorial.html",
         "css": "css/portfolio_editorial.css",
         "uses_accent": True,
-        "accent_default": "#EAB308",
+        "accent_default": "#2B5748",
     },
     "dark_dev": {
         "name": "Dark Dev",
@@ -130,11 +234,11 @@ PORTFOLIO_THEMES = {
     },
     "sidebar": {
         "name": "Sidebar",
-        "description": "Fixed left panel with photo, links and section navigation; corporate navy and white.",
+        "description": "Fixed left panel with photo, links and section navigation in cream and olive.",
         "template": "portfolio/themes/sidebar.html",
         "css": "css/portfolio_sidebar.css",
         "uses_accent": True,
-        "accent_default": "#1E3A8A",
+        "accent_default": "#5F6B45",
     },
     "warm": {
         "name": "Warm",

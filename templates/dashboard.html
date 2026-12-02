@@ -71,19 +71,32 @@
         <p class="mt-1 text-sm" style="color: var(--color-muted);">Your public single-page site</p>
       </a>
     {% else %}
-      <a href="{{ url_for('portfolio.share') }}" class="stat-card sage block">
+      <a href="#share" class="stat-card sage block">
         <div class="flex items-center justify-between gap-2">
           <p class="font-semibold" style="color: var(--forest);">View portfolio</p>
           <span class="badge badge-private">Private</span>
         </div>
-        <p class="mt-1 text-sm" style="color: var(--color-muted);">Make it public in Share settings first</p>
+        <p class="mt-1 text-sm" style="color: var(--color-muted);">Make it public in the Share section below</p>
       </a>
     {% endif %}
-    <a href="{{ url_for('portfolio.share') }}" class="stat-card block">
-      <p class="font-semibold" style="color: var(--forest);">Share settings</p>
-      <p class="mt-1 text-sm" style="color: var(--color-muted);">Visibility, link and QR code</p>
+    <a href="#share" class="stat-card block">
+      <p class="font-semibold" style="color: var(--forest);">Share &amp; templates</p>
+      <p class="mt-1 text-sm" style="color: var(--color-muted);">Visibility, link, QR code and portfolio design</p>
     </a>
     {% endblock %}
+  </div>
+
+  <!-- Share section: visibility, link, QR code and template gallery
+       (moved here from the old /share page) -->
+  <h2 id="share" class="mt-12 text-lg font-semibold scroll-mt-24"
+      style="font-family: var(--font-heading); color: var(--forest);">
+    Share your portfolio
+  </h2>
+  <p class="mt-1 text-sm" style="color: var(--color-muted);">
+    Your saved template also appears on your home page when you are logged in.
+  </p>
+  <div class="mt-4">
+    {% include "portfolio/_share_panel.html" %}
   </div>
 
   <!-- Section counts -->

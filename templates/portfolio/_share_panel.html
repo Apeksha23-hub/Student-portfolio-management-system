@@ -1,0 +1,169 @@
+{# Share section for the dashboard: visibility toggle, public link, QR code
+   and the portfolio template gallery. Expects the same variables the old
+   /share page used (form, profile, link, qr_svg, themes, saved_theme,
+   saved_accent, accent) — passed in by main.dashboard via **share. #}
+<div class="grid md:grid-cols-[1fr_auto] gap-6 items-start">
+
+  <div class="space-y-6">
+
+    <!-- Visibility toggle -->
+    <form method="post" action="{{ url_for('portfolio.share') }}" class="card-cream p-6 space-y-4">
+      {{ form.hidden_tag() }}
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <p class="font-semibold" style="color: var(--forest);">Visibility</p>
+          <p class="text-sm" style="color: var(--color-muted);">
+            {% if profile.is_public %}
+              Anyone with the link can view your portfolio.
+            {% else %}
+              Your portfolio is private. Visitors see "Page not found".
+            {% endif %}
+          </p>
+        </div>
+        <span class="badge {% if profile.is_public %}badge-success{% endif %}">
+          {{ "Public" if profile.is_public else "Private" }}
+        </span>
+      </div>
+
+      <label class="flex items-center gap-3 text-sm" style="color: var(--forest);">
+        {{ form.is_public(class="h-5 w-5 rounded", style="accent-color: var(--forest);") }}
+        {{ form.is_public.label.text }}
+      </label>
+      <p class="text-xs" style="color: var(--color-muted);">
+        Your phone number is never shown on the public page.
+      </p>
+      {{ form.submit(class="btn-primary") }}
+    </form>
+
+    <!-- Link box -->
+    <div class="card-cream p-6 space-y-3">
+      <p class="font-semibold" style="color: var(--forest);">Your portfolio link</p>
+      <div class="flex gap-2">
+        <input id="share-link" type="text" readonly value="{{ link }}"
+               class="input font-mono text-sm" aria-label="Portfolio link">
+        <button type="button" id="copy-link" class="btn-secondary shrink-0">Copy</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-sm">
+        {% if profile.is_public %}
+          <a href="{{ link }}" target="_blank" rel="noopener" class="link">Open portfolio</a>
+        {% else %}
+          <span style="color: var(--color-muted);">Make it public to open the link.</span>
+        {% endif %}
+        <a href="{{ url_for('main.home_portfolio') }}" class="link">Preview on home page</a>
+      </div>
+      <p class="text-xs" style="color: var(--color-muted);">
+        The link uses a random code, not your user ID. While the app runs on localhost the link and
+        QR code work only on this computer; if the app is hosted, the same link works anywhere.
+      </p>
+    </div>
+
+    <!-- Portfolio template gallery -->
+    <div class="card-cream p-6">
+      <p class="font-semibold" style="color: var(--forest);">Portfolio template</p>
+      <p class="text-sm mt-1" style="color: var(--color-muted);">
+        Pick a design for your public page and your home-page preview.
+        Previews show your own saved data, even while the portfolio is private.
+      </p>
+
+      <div class="mt-4 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {% for key, t in themes.items() %}
+          <div class="rounded-xl border overflow-hidden flex flex-col"
+               style="border-color: {% if key == saved_theme %}var(--burgundy){% else %}rgba(47,93,76,0.2){% endif %};
+                      {% if key == saved_theme %}box-shadow: 0 0 0 1px var(--burgundy);{% endif %}">
+            <span class="pf-thumb block" data-thumb>
+              <iframe src="{{ url_for('portfolio.share_preview', theme_key=key) }}" loading="lazy"
+                      scrolling="no" tabindex="-1" title="{{ t.name }} preview"></iframe>
+            </span>
+            <div class="px-3 py-2.5 flex-1 flex flex-col">
+              <span class="text-sm font-semibold" style="color: var(--forest);">{{ t.name }}</span>
+              <span class="text-xs mt-0.5 flex-1" style="color: var(--color-muted);">{{ t.description }}</span>
+              {% if key == saved_theme %}
+                <span class="badge mt-2 self-start" style="background: var(--sage-bg); color: var(--forest);">Current</span>
+              {% endif %}
+            </div>
+            <form method="post" action="{{ url_for('portfolio.save_template') }}" class="px-3 pb-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="theme" value="{{ key }}">
+              <input type="hidden" name="accent" class="pf-accent-field" value="{{ accent }}">
+              <button type="submit" class="btn-secondary w-full text-sm">
+                {% if key == saved_theme %}Using this template{% else %}Use this template{% endif %}
+              </button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Accent colour for the selected template -->
+      <div class="mt-4 flex items-center gap-3">
+        <label for="pf-accent" class="text-sm font-semibold" style="color: var(--forest);">Accent colour</label>
+        <input type="color" id="pf-accent" value="{{ accent }}" class="h-10 w-14 rounded-lg border cursor-pointer">
+        <span class="text-xs font-mono" style="color: var(--color-muted);">{{ accent }}</span>
+        <span class="text-xs" style="color: var(--color-muted);">applies to the template you save</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- QR card -->
+  <div class="card-cream p-6 text-center">
+    <p class="font-semibold" style="color: var(--forest);">QR code</p>
+    <div class="mt-3 inline-block rounded-xl p-2"
+         style="border: 1.5px solid rgba(47,93,76,0.2); background: var(--cream);">
+      {{ qr_svg|safe }}
+    </div>
+    <p class="mt-2 text-xs max-w-[14rem] mx-auto" style="color: var(--color-muted);">
+      Scan to open your portfolio. Right-click the code to save it.
+    </p>
+  </div>
+
+</div>
+
+<style>
+  /* Miniature live previews inside the gallery cards. */
+  .pf-thumb { position: relative; display: block; aspect-ratio: 4 / 3;
+              background: #fff; border-bottom: 1px solid rgba(47,93,76,0.12); overflow: hidden; }
+  .pf-thumb iframe { position: absolute; top: 0; left: 0; border: 0;
+                     width: 1280px; height: 800px; transform-origin: top left;
+                     pointer-events: none; background: #fff; }
+</style>
+<script>
+  // Scale each preview iframe down to fit its card.
+  (function () {
+    function fitThumbs() {
+      document.querySelectorAll("[data-thumb]").forEach(function (thumb) {
+        var frameEl = thumb.querySelector("iframe");
+        if (!frameEl || !thumb.clientWidth) return;
+        var scale = thumb.clientWidth / 1280;
+        frameEl.style.transform = "scale(" + scale + ")";
+        thumb.style.height = Math.round(800 * scale) + "px";
+      });
+    }
+    window.addEventListener("resize", fitThumbs);
+    window.addEventListener("load", fitThumbs);
+    fitThumbs();
+
+    // Keep every "Use this template" form's accent field in sync with the picker.
+    var picker = document.getElementById("pf-accent");
+    if (picker) {
+      picker.addEventListener("input", function () {
+        document.querySelectorAll(".pf-accent-field").forEach(function (f) {
+          f.value = picker.value;
+        });
+      });
+    }
+  })();
+
+  var copyBtn = document.getElementById("copy-link");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var input  = document.getElementById("share-link");
+      input.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject())
+        .catch(function () { document.execCommand("copy"); })
+        .finally(function () {
+          copyBtn.textContent = "Copied!";
+          setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500);
+        });
+    });
+  }
+</script>

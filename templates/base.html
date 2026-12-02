@@ -63,9 +63,10 @@
                   flex-col sm:flex-row sm:items-center gap-1 sm:gap-1
                   p-4 sm:p-0"
            style="background: var(--forest);">
-        <a href="{{ url_for('main.home') }}"
+        {# Logged-in users land on their own home page; guests on the site home. #}
+        <a href="{{ url_for('main.home_portfolio') if current_user.is_authenticated else url_for('main.home') }}"
            class="nav-link text-white/80 hover:text-white hover:bg-white/10
-                  {% if request.endpoint == 'main.home' %}!text-white underline font-semibold{% endif %}">
+                  {% if request.endpoint == 'main.home_portfolio' or (not current_user.is_authenticated and request.endpoint == 'main.home') %}!text-white underline font-semibold{% endif %}">
           Home
         </a>
         {% if current_user.is_authenticated %}
@@ -83,11 +84,6 @@
              class="nav-link text-white/80 hover:text-white hover:bg-white/10
                     {% if request.endpoint and request.endpoint.startswith('resume.') %}!text-white underline font-semibold{% endif %}">
             Resume
-          </a>
-          <a href="{{ url_for('portfolio.share') }}"
-             class="nav-link text-white/80 hover:text-white hover:bg-white/10
-                    {% if request.endpoint == 'portfolio.share' %}!text-white underline font-semibold{% endif %}">
-            Share
           </a>
           <form action="{{ url_for('auth.logout') }}" method="post" class="inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

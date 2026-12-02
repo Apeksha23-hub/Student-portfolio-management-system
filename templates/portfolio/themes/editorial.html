@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio_shared.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename=theme_css) }}">
 </head>
-{# Editorial: off-white paper, huge bold headline, thin rules, numbered rows,
-   arch portrait and one slow rotating circular-text badge. Yellow accent. #}
+{# Editorial: sage paper, huge bold headline, thin rules, numbered rows,
+   arch portrait and one slow rotating circular-text badge. Green palette. #}
 <body class="ed-body"{% if accent %} style="--accent: {{ accent }}"{% endif %}>
 
   <header class="ed-topbar">
@@ -159,7 +159,6 @@
 
   <footer class="ed-footer">© {{ now_year }} {{ user.name }}</footer>
 
-  <button type="button" class="pf-theme-toggle" aria-label="Toggle dark mode">◐</button>
   <script src="{{ url_for('static', filename='js/portfolio.js') }}"></script>
 </body>
 </html>

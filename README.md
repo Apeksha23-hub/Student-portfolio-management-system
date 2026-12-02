@@ -198,7 +198,16 @@ The generator and browse pages show live miniature previews (scaled iframes of
 `/resume/preview?theme=<key>`), and "Save as my default" stores the choice in
 `profiles.resume_template` / `resume_accent`.
 
-### Portfolio themes (`/share` and `/portfolio/<slug>`)
+### Portfolio themes (`/dashboard#share` and `/portfolio/<slug>`)
+
+The logged-in home page (`/`) shows the student's saved portfolio theme with a
+floating **Share** button that links to the dashboard's share section. Guests
+still see the marketing home page. A brand-new account with no details sees
+placeholder sample text (home page only — never on public pages).
+
+Share settings, the public link, the QR code and the template gallery all live
+on the dashboard (`/dashboard#share`). The old `/share` page was removed; POST
+`/share` still toggles visibility and redirects to the dashboard.
 
 Themes are declared in `app/portfolio/themes.py` (`PORTFOLIO_THEMES`). To add
 one:
@@ -215,8 +224,9 @@ one:
    responsive from 360 px to 1280 px and respect `prefers-reduced-motion`.
 
 The public route validates the saved key against `PORTFOLIO_THEMES` (unknown →
-`classic`) and private portfolios still return 404 for every theme. The share
-page previews each theme at `/share/preview/<key>` using the owner's own data.
+`classic`) and private portfolios still return 404 for every theme. The
+dashboard gallery previews each theme at `/share/preview/<key>` using the
+owner's own data.
 
 ### Certificate upload checks
 
@@ -274,7 +284,7 @@ confirmed files are linked on the resume and portfolio.
 | TC-39 | Resume | Open `/resume/` and click each gallery card | Main preview and section options update per theme |
 | TC-40 | Resume | Pick an accent colour and "Save as my default" | Reload shows the same template + accent selected |
 | TC-41 | Resume | Request `?theme=modern&accent=javascript:alert(1)` | Accent falls back to the theme default; page still renders |
-| TC-42 | Portfolio | On `/share`, click "Use this template" on each card | Choice persists; public page uses that theme |
+| TC-42 | Portfolio | On `/dashboard#share`, click "Use this template" on each card | Choice persists; home page and public page use that theme |
 | TC-43 | Portfolio | Open `/share/preview/dark_dev` while portfolio is private | Own data renders in the dark theme (login required) |
 | TC-44 | Portfolio | Visit `/portfolio/<slug>` for each theme while public / private | 200 with data when public; 404 for every theme when private |
 | TC-45 | DB | Start the app on a database created before the new columns | Columns are added automatically; old certificates stay confirmed |
