@@ -51,6 +51,15 @@ class Config:
     # Optional override; defaults to url_for('auth.google_callback', _external=True)
     GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "")
 
+    # Outgoing email for password resets. Empty EMAIL_HOST = "console mode":
+    # the reset link is printed to the server log instead of being emailed
+    # (fine for local demos; set real SMTP values for production).
+    EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_USER = os.environ.get("EMAIL_USER", "")
+    EMAIL_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
+    EMAIL_FROM = os.environ.get("EMAIL_FROM", "") or EMAIL_USER
+
 
 class TestConfig(Config):
     """Settings for automated tests: in-memory database, no CSRF tokens."""

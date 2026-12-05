@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<section class="max-w-md mx-auto px-4 py-14">
+  <div class="card-cream p-8 sm:p-10">
+    <h1 class="text-2xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">
+      Forgot your password?
+    </h1>
+    <p class="mt-1 text-sm" style="color: var(--color-muted);">
+      Enter your account email and we'll send you a reset link (valid for 1 hour).
+    </p>
+
+    <form method="post" novalidate class="mt-6 space-y-4">
+      {{ form.hidden_tag() }}
+      {{ field(form.email, "you@college.edu", autocomplete="email") }}
+      {{ form.submit(class="btn-primary w-full mt-2") }}
+    </form>
+
+    <p class="mt-6 text-sm text-center" style="color: var(--color-muted);">
+      Remembered it? <a href="{{ url_for('auth.login') }}" class="link">Back to log in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

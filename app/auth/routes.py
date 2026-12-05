@@ -1,14 +1,18 @@
-"""Register, login (password + Google OAuth) and logout."""
+"""Register, login (password + Google OAuth), password reset and logout."""
 import secrets
+import smtplib
+from email.mime.text import MIMEText
 from urllib.parse import urlencode, urlsplit
 
 import requests
 from flask import (Blueprint, current_app, flash, redirect, render_template,
                    request, session, url_for)
 from flask_login import current_user, login_required, login_user, logout_user
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app import db
-from app.forms import LoginForm, RegisterForm
+from app.forms import (ForgotPasswordForm, LoginForm, RegisterForm,
+                       ResetPasswordForm)
 from app.models import Profile, User
 from app.utils import generate_unique_slug
 
@@ -186,6 +190,101 @@ def google_callback():
     flash(f"Welcome, {user.name}!", "success")
     next_page = session.pop("google_next", "")
     return redirect(next_page or url_for("main.home_portfolio"))
+
+
+# ---------------------------------------------------------------------------
+# Password reset (forgot password)
+#
+# The reset link contains a signed, time-limited token (itsdangerous) — no
+# token is stored in the database. The link is emailed via SMTP when
+# EMAIL_HOST is configured; otherwise it is printed to the server console so
+# the flow can be demoed locally.
+# ---------------------------------------------------------------------------
+
+RESET_TOKEN_MAX_AGE = 3600  # links expire after 1 hour
+
+
+def _reset_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="password-reset")
+
+
+def _reset_link(email):
+    token = _reset_serializer().dumps({"email": email})
+    return url_for("auth.reset_password", token=token, _external=True)
+
+
+def _send_reset_email(user, link):
+    """
+    Email the reset link when SMTP is configured; otherwise print it to the
+    server console (local demo mode). Never raises — the user always sees the
+    same "check your email" message either way.
+    """
+    host = current_app.config.get("EMAIL_HOST")
+    if not host:
+        # Console mode: visible in the terminal running `python run.py`.
+        current_app.logger.info("[mail:console] Password reset for %s: %s",
+                                user.email, link)
+        print(f"\n[mail:console] Password reset link for {user.email}:\n  {link}\n")
+        return
+    try:
+        msg = MIMEText(
+            f"Hi {user.name},\n\n"
+            f"Someone requested a password reset for your Student Portfolio "
+            f"account. Open this link within 1 hour to choose a new password:\n\n"
+            f"{link}\n\n"
+            "If you did not request this, you can ignore this email — "
+            "your password stays the same.\n")
+        msg["Subject"] = "Reset your password"
+        msg["From"] = current_app.config["EMAIL_FROM"]
+        msg["To"] = user.email
+        with smtplib.SMTP(host, current_app.config["EMAIL_PORT"], timeout=15) as smtp:
+            smtp.starttls()
+            if current_app.config.get("EMAIL_USER"):
+                smtp.login(current_app.config["EMAIL_USER"],
+                           current_app.config["EMAIL_PASSWORD"])
+            smtp.send_message(msg)
+    except Exception:
+        current_app.logger.exception("Failed to send password reset email")
+
+
+@bp.route("/forgot", methods=["GET", "POST"])
+def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for("main.home_portfolio"))
+    form = ForgotPasswordForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = User.query.filter_by(email=email).first()
+        if user:
+            _send_reset_email(user, _reset_link(email))
+        # Same message whether or not the email exists (no account leaking).
+        flash("If an account exists for that email, a reset link is on its way.", "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/forgot.html", form=form)
+
+
+@bp.route("/reset/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    # Verify signature + expiry first; bad or old links get a clean error.
+    try:
+        data = _reset_serializer().loads(token, max_age=RESET_TOKEN_MAX_AGE)
+        email = data.get("email", "").lower()
+    except (BadSignature, SignatureExpired):
+        flash("This reset link is invalid or has expired. Request a new one.", "danger")
+        return redirect(url_for("auth.forgot_password"))
+
+    user = User.query.filter_by(email=email).first()
+    if user is None:
+        flash("This reset link is invalid or has expired. Request a new one.", "danger")
+        return redirect(url_for("auth.forgot_password"))
+
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        db.session.commit()
+        flash("Password updated. You can log in now.", "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/reset.html", form=form, token=token)
 
 
 @bp.route("/logout", methods=["POST"])

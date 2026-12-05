@@ -4,9 +4,19 @@ Project root: `D:\mini_project\Student-portfolio-management-system`
 Stack: Flask 3 + Flask-SQLAlchemy + Flask-Login + WTForms, SQLite (`instance/app.db`),
 Pillow/pypdf upload validation, optional WeasyPrint PDF, segno QR, Gemini text-help only.
 
-## Status: all work complete, 161 tests passing
+## Status: all work complete, 170 tests passing
 
-Latest verified: `.venv\Scripts\python -m pytest tests -q` → **161 passed**.
+Latest verified: `.venv\Scripts\python -m pytest tests -q` → **170 passed**.
+
+## Latest change (2026-12-05): forgot password
+
+- `/auth/forgot` (GET/POST) → same message for existing/unknown emails
+  (no enumeration); `/auth/reset/<token>` sets a new password.
+- Token = itsdangerous `URLSafeTimedSerializer(SECRET_KEY, salt="password-reset")`,
+  1-hour expiry, stateless (no DB column).
+- `_send_reset_email()`: SMTP via `EMAIL_HOST/PORT/USER/PASSWORD/FROM` env vars;
+  empty host = console mode (link printed to server log for local demo).
+- `tests/test_password_reset.py`: 9 tests, sender mocked.
 
 ## Latest change (2026-12-04): Google OAuth sign-in
 

@@ -48,6 +48,10 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 How it works: `/auth/google` redirects to Google's consent screen; the callback verifies the `state` parameter (CSRF), exchanges the code for tokens, and signs in. If the Google email matches an existing account it links `users.google_id`; otherwise a new user + private profile is created. Only verified Google emails are accepted.
 
+### Password reset (forgot password)
+
+The login page links to `/auth/forgot`. A signed, time-limited token (1 hour, itsdangerous — nothing stored in the DB) is generated and the reset link is sent by email when `EMAIL_HOST` is set in `.env`, or printed to the server console in local/demo mode. The same "check your email" message is shown whether or not the account exists (no account enumeration).
+
 ### Seed demo data
 
 ```bat

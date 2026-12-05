@@ -16,6 +16,9 @@
       {{ field(form.email, "you@college.edu", autocomplete="email") }}
       {{ field(form.password, "Your password", autocomplete="current-password") }}
       {{ checkbox(form.remember) }}
+      <div class="text-right -mt-2">
+        <a href="{{ url_for('auth.forgot_password') }}" class="link text-sm">Forgot password?</a>
+      </div>
       {{ form.submit(class="btn-primary w-full mt-2") }}
     </form>
 
