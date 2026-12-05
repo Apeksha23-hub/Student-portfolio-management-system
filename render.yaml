@@ -22,6 +22,9 @@ services:
       # Optional: paste your Gemini key here (leave empty to disable AI features).
       - key: GEMINI_API_KEY
         sync: false
+      # "-latest" alias tracks Google's live models; override if needed.
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest
       # Optional: paste a Postgres URL (Neon/Render/Supabase) so the database
       # survives redeploys — the free disk is ephemeral. Requires psycopg2-binary.
       - key: DATABASE_URL

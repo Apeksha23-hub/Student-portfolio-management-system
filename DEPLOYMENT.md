@@ -68,6 +68,7 @@ Render dashboard → your service → **Environment** → add these:
 | `GOOGLE_CLIENT_SECRET` | *(optional)* for Google sign-in |
 | `GOOGLE_REDIRECT_URI` | `https://<your-app>.onrender.com/auth/google/callback` |
 | `GEMINI_API_KEY` | *(optional)* for AI text polish |
+| `GEMINI_MODEL` | *(optional)* default `gemini-flash-lite-latest` — use a `-latest` alias, pinned names get retired |
 
 `SECRET_KEY` and `PDF_ENGINE` are already set by `render.yaml`
 (`generateValue: true` / `browser`).

@@ -38,7 +38,9 @@ class Config:
 
     # AI (Google Gemini free tier). Empty key = AI disabled, app still works.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    # "-latest" alias always points at a live model; pinned names like
+    # gemini-2.5-flash get retired by Google and start returning 404.
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
     LLM_TIMEOUT = int(os.environ.get("LLM_TIMEOUT", "15"))
     AI_DAILY_LIMIT = int(os.environ.get("AI_DAILY_LIMIT", "20"))
 
