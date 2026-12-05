@@ -53,8 +53,12 @@ def call_llm(prompt, fallback=""):
     try:
         return LLMResult(True, _send_to_provider(prompt))
     except Exception as exc:  # noqa: BLE001 - any failure must fall back gracefully
-        # Log only the error type so no prompt text or key ends up in the logs.
-        current_app.logger.warning("LLM call failed: %s", type(exc).__name__)
+        # Log the error type + HTTP status only: no prompt text or API key.
+        detail = type(exc).__name__
+        response = getattr(exc, "response", None)
+        if response is not None:
+            detail += f" status={response.status_code}"
+        current_app.logger.warning("LLM call failed: %s", detail)
         return LLMResult(False, fallback, BUSY_MESSAGE)
 
 

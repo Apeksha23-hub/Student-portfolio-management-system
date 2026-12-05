@@ -162,9 +162,10 @@ def _save_to_cloudinary(data, filename, subfolder):
     """
     cloud, api_key, api_secret = _cloudinary_credentials()
     import time
+    # public_id already contains the folder path — do NOT also send "folder",
+    # Cloudinary would prepend it again (meritly/x/meritly/x/... duplication).
     public_id = f"meritly/{subfolder}/{filename.rsplit('.', 1)[0]}"
     params = {
-        "folder": f"meritly/{subfolder}",
         "public_id": public_id,
         "timestamp": str(int(time.time())),
     }
