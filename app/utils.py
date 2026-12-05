@@ -243,9 +243,10 @@ def private_file_url(public_id, extension=""):
     cloud, key, secret = _cloudinary_credentials()
     cloudinary.config(cloud_name=cloud, api_key=key, api_secret=secret)
     # type="upload" is required — without it the endpoint looks in the wrong
-    # media namespace and returns 404.
+    # media namespace and returns 404. No attachment flag: the browser should
+    # display PDFs inline (preview page); users can still save from there.
     return cloudinary.utils.private_download_url(
-        public_id, format=extension or None, type="upload", attachment=True)
+        public_id, format=extension or None, type="upload")
 
 
 def save_upload(file_storage, subfolder, allowed_extensions, min_image_size=None):
