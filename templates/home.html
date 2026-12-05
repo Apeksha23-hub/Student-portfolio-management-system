@@ -11,7 +11,7 @@
     <!-- Left: text -->
     <div>
       <span class="badge" style="background: var(--sage-bg); color: var(--forest); border-color: rgba(47,93,76,0.3);">
-        Mini project &middot; Free and open source
+        MERITLY &middot; Resume &amp; Portfolio Studio
       </span>
 
       <h1 class="mt-4 text-4xl sm:text-5xl font-bold leading-tight"
@@ -29,23 +29,23 @@
         {% if current_user.is_authenticated %}
           <a href="{{ url_for('main.dashboard') }}" class="btn-primary px-6 py-3 text-base">Go to dashboard</a>
         {% else %}
-          <a href="{{ url_for('auth.register') }}" class="btn-primary px-6 py-3 text-base">Create free account</a>
+          <a href="{{ url_for('auth.register') }}" class="btn-primary px-6 py-3 text-base">Create account</a>
           <a href="{{ url_for('auth.login') }}" class="btn-secondary px-6 py-3 text-base">Log in</a>
         {% endif %}
       </div>
 
       <dl class="mt-10 grid grid-cols-3 gap-6 max-w-md">
         <div>
-          <dt class="text-xs uppercase tracking-wide font-semibold" style="color: var(--color-muted);">Cost</dt>
-          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">Rs. 0</dd>
-        </div>
-        <div>
           <dt class="text-xs uppercase tracking-wide font-semibold" style="color: var(--color-muted);">Resume themes</dt>
-          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">2</dd>
+          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">24</dd>
         </div>
         <div>
-          <dt class="text-xs uppercase tracking-wide font-semibold" style="color: var(--color-muted);">Runs</dt>
-          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">Offline</dd>
+          <dt class="text-xs uppercase tracking-wide font-semibold" style="color: var(--color-muted);">Portfolio themes</dt>
+          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">5</dd>
+        </div>
+        <div>
+          <dt class="text-xs uppercase tracking-wide font-semibold" style="color: var(--color-muted);">Share</dt>
+          <dd class="text-xl font-bold" style="font-family: var(--font-heading); color: var(--forest);">Link + QR</dd>
         </div>
       </dl>
     </div>
@@ -192,7 +192,7 @@
       ("Single source of truth", "Students maintain academic and professional details in one place instead of many documents."),
       ("Professional output", "Generate clean, consistent, recruiter-ready resumes without design skills."),
       ("Online presence", "Give every student a shareable portfolio page with a short link and QR code."),
-      ("Zero cost, offline first", "Runs on localhost with free tools; every core feature works without internet."),
+      ("AI-assisted polish", "Optional AI suggestions for bullet points and summaries — you review every word before saving."),
     ] %}
     {% for title, text in objectives %}
       {# Alternate: odd cards = sage-bg (green-tinted), even = cream #}
@@ -221,9 +221,9 @@
     <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
       {% set features = [
         ("Complete student profile", "Education, skills, certifications, projects, internships, achievements and extracurriculars."),
-        ("Two resume themes", "An ATS-friendly IT / Industry theme and a College / Campus theme with education first."),
+        ("Resume theme gallery", "24 professionally designed themes — from classic to modern — all printable to PDF."),
         ("PDF download", "Live preview, choose sections and projects, then download an A4 resume."),
-        ("Public portfolio", "A modern, responsive single-page portfolio at a random, private-by-default link."),
+        ("Public portfolio", "A modern, responsive single-page portfolio at a secure, shareable link."),
         ("AI text polishing", "Optional Gemini-powered bullet points and summary. You review every suggestion."),
         ("Share with QR code", "Toggle visibility, copy your link, or show a QR code at placement drives."),
       ] %}
@@ -258,7 +258,7 @@
     </h2>
     <ol class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {% set steps = [
-        ("Register", "Create a free account with your email."),
+        ("Register", "Create your account with email or Google."),
         ("Fill your profile", "Add education, skills, projects and more. Optionally polish text with AI."),
         ("Generate resume", "Pick a theme, choose sections, preview and download the PDF."),
         ("Share portfolio", "Make your portfolio public and share the link or QR code."),
@@ -379,12 +379,12 @@
      ============================================================ -->
 {% block footer %}
 <footer style="background: var(--forest); color: rgba(255,249,244,0.75);">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-3 gap-8 text-sm">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid sm:grid-cols-2 gap-8 text-sm">
     <div>
       <p class="font-semibold" style="color: var(--cream); font-family: var(--font-heading);">
-        Student Portfolio Management System
+        MERITLY
       </p>
-      <p class="mt-2">A college mini project to create resumes and portfolios from one profile.</p>
+      <p class="mt-2">The resume and portfolio studio for students. One profile, endless possibilities.</p>
     </div>
     <div>
       <p class="font-semibold" style="color: var(--cream);">Explore</p>
@@ -394,14 +394,10 @@
         <li><a href="#how-it-works" class="hover:text-white transition-colors">How it works</a></li>
       </ul>
     </div>
-    <div>
-      <p class="font-semibold" style="color: var(--cream);">Tech stack</p>
-      <p class="mt-2">Python Flask &middot; SQLite &middot; Jinja2 &middot; Tailwind CSS &middot; WeasyPrint &middot; Google Gemini (optional)</p>
-    </div>
   </div>
   <div class="text-center text-xs py-4"
        style="border-top: 1px solid rgba(255,249,244,0.12); color: rgba(255,249,244,0.5);">
-    &copy; {{ now_year }} Student Portfolio Management System
+    &copy; {{ now_year }} MERITLY
   </div>
 </footer>
 {% endblock %}

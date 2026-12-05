@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Student Portfolio{% endblock %} | Student Portfolio Manager</title>
+  <title>{% block title %}Home{% endblock %} | MERITLY</title>
   {# Tailwind is served from static/ (not the CDN) so pages work offline. #}
   <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
   <script>
@@ -43,8 +43,8 @@
          class="flex items-center gap-2.5 text-white font-semibold no-underline focus-visible:outline-white"
          style="font-family: var(--font-heading);">
         <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold shrink-0"
-              style="background: var(--burgundy); color: var(--cream);">SP</span>
-        <span class="hidden sm:inline text-white">Student Portfolio</span>
+              style="background: var(--burgundy); color: var(--cream);">M</span>
+        <span class="hidden sm:inline text-white">MERITLY</span>
       </a>
 
       <!-- Mobile toggle -->
@@ -154,8 +154,8 @@
   <footer class="site-footer mt-8">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-sm flex flex-col sm:flex-row justify-between gap-2"
          style="color: rgba(255,255,255,0.7);">
-      <span>&copy; {{ now_year }} Student Portfolio Management System</span>
-      <span>Built with Flask, SQLite and Tailwind CSS</span>
+      <span>&copy; {{ now_year }} MERITLY</span>
+      <span>Resume &amp; portfolio studio for students</span>
     </div>
   </footer>
   {% endblock %}
