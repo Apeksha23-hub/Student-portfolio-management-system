@@ -81,6 +81,12 @@ def create_app(config_class=Config):
     with app.app_context():
         db.create_all()
         ensure_schema(db.engine)
+        # Startup sanity check: is cloud storage actually configured?
+        # (Values are never logged, only whether they parsed.)
+        from app.utils import _cloudinary_enabled
+        app.logger.info("Cloudinary storage: %s",
+                        "enabled" if _cloudinary_enabled()
+                        else "local static/uploads (no credentials)")
 
     @app.context_processor
     def inject_globals():

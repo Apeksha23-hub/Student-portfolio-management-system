@@ -132,13 +132,15 @@ def _cloudinary_credentials():
     Accepts either CLOUDINARY_URL=cloudinary://key:secret@cloud or the three
     separate variables.
     """
-    url = current_app.config.get("CLOUDINARY_URL") or ""
+    # Strip whitespace/quotes — env vars pasted into dashboards often carry
+    # a trailing space or surrounding quotes, which breaks the signature.
+    url = (current_app.config.get("CLOUDINARY_URL") or "").strip().strip("'\"")
     match = re.match(r"cloudinary://(\d+):([^@]+)@(\w+)", url)
     if match:
-        return match.group(3), match.group(1), match.group(2)
-    return (current_app.config.get("CLOUDINARY_CLOUD_NAME"),
-            current_app.config.get("CLOUDINARY_API_KEY"),
-            current_app.config.get("CLOUDINARY_API_SECRET"))
+        return (match.group(3), match.group(1), match.group(2).strip())
+    return tuple((current_app.config.get(k) or "").strip().strip("'\"")
+                 for k in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY",
+                           "CLOUDINARY_API_SECRET"))
 
 
 def _cloudinary_enabled():
