@@ -52,6 +52,11 @@ How it works: `/auth/google` redirects to Google's consent screen; the callback 
 
 The login page links to `/auth/forgot`. A signed, time-limited token (1 hour, itsdangerous — nothing stored in the DB) is generated and the reset link is sent by email when `EMAIL_HOST` is set in `.env`, or printed to the server console in local/demo mode. The same "check your email" message is shown whether or not the account exists (no account enumeration).
 
+### Deploy to production
+
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** — step-by-step guide for Render + Neon
+(Postgres) + Cloudinary (file storage), all free tier.
+
 ### Seed demo data
 
 ```bat

@@ -38,9 +38,14 @@ def _render_resume(for_pdf=False, print_mode=False):
     context = build_resume(current_user, theme_key, sections, project_ids,
                            accent=accent or None)
     if context["show_photo"]:
-        photo = Path(current_app.static_folder, *context["profile"].photo_path.split("/"))
-        # WeasyPrint reads the photo from disk; the browser loads it over HTTP.
-        context["photo_src"] = photo.as_uri() if for_pdf else url_for("static", filename=context["profile"].photo_path)
+        photo_path = context["profile"].photo_path
+        if photo_path.startswith(("http://", "https://")):
+            # Cloudinary URL: both the browser and WeasyPrint can load it.
+            context["photo_src"] = photo_path
+        else:
+            photo = Path(current_app.static_folder, *photo_path.split("/"))
+            # WeasyPrint reads the photo from disk; the browser loads it over HTTP.
+            context["photo_src"] = photo.as_uri() if for_pdf else url_for("static", filename=photo_path)
     return render_template(context["theme"]["template"], print_mode=print_mode, **context)
 
 

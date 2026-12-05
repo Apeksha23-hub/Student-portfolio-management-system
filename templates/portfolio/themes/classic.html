@@ -72,7 +72,7 @@
       </div>
       <div class="reveal justify-self-center">
         {% if profile.photo_path %}
-          <img src="{{ url_for('static', filename=profile.photo_path) }}" alt="Photo of {{ user.name }}"
+          <img src="{{ file_url(profile.photo_path) }}" alt="Photo of {{ user.name }}"
                class="h-52 w-52 sm:h-64 sm:w-64 rounded-[2rem] object-cover shadow-2xl ring-4 ring-white rotate-2 hover:rotate-0 transition duration-500">
         {% else %}
           <div class="h-52 w-52 sm:h-64 sm:w-64 rounded-[2rem] shadow-2xl bg-gradient-to-br from-brand-500 via-mauve-500 to-petal-500 flex items-center justify-center text-7xl font-extrabold text-white rotate-2 hover:rotate-0 transition duration-500" aria-hidden="true">
@@ -230,7 +230,7 @@
                 <p class="text-sm">{{ [c.issuer, c.date]|select|join(" · ") }}</p>
                 <div class="mt-1 flex gap-4 text-sm font-semibold">
                   {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:underline">View credential</a>{% endif %}
-                  {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline">Certificate file</a>{% endif %}
+                  {% if c.file %}<a href="{{ file_url(c.file) }}" target="_blank" rel="noopener" class="text-brand-600 hover:underline">Certificate file</a>{% endif %}
                 </div>
               </div>
             </div>

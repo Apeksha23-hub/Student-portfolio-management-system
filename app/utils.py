@@ -5,6 +5,7 @@ import re
 import secrets
 from datetime import date, datetime
 
+import requests
 from flask import current_app
 from werkzeug.utils import secure_filename
 
@@ -115,45 +116,179 @@ def pdf_page_count(relative_path):
         return None
 
 
+# ---------------------------------------------------------------------------
+# Cloudinary cloud storage (optional, SIGNED uploads)
+#
+# Uploads are signed with the API secret, so only this server can push files
+# (an unsigned preset would let anyone upload to the account). When
+# credentials are configured the DB stores the secure URL and the file's
+# public_id (needed for later deletion). Without credentials, files stay in
+# static/uploads (local development and tests).
+# ---------------------------------------------------------------------------
+
+def _cloudinary_credentials():
+    """
+    Return (cloud_name, api_key, api_secret) or (None, None, None).
+    Accepts either CLOUDINARY_URL=cloudinary://key:secret@cloud or the three
+    separate variables.
+    """
+    url = current_app.config.get("CLOUDINARY_URL") or ""
+    match = re.match(r"cloudinary://(\d+):([^@]+)@(\w+)", url)
+    if match:
+        return match.group(3), match.group(1), match.group(2)
+    return (current_app.config.get("CLOUDINARY_CLOUD_NAME"),
+            current_app.config.get("CLOUDINARY_API_KEY"),
+            current_app.config.get("CLOUDINARY_API_SECRET"))
+
+
+def _cloudinary_enabled():
+    cloud, key, secret = _cloudinary_credentials()
+    return bool(cloud and key and secret)
+
+
+def _cloudinary_sign(params, api_secret):
+    """Cloudinary signature: SHA1 of sorted 'k=v' pairs joined by '&' + secret."""
+    import hashlib
+    to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params)) + api_secret
+    return hashlib.sha1(to_sign.encode()).hexdigest()
+
+
+def _save_to_cloudinary(data, filename, subfolder):
+    """
+    Signed upload to Cloudinary. The public_id is deterministic
+    (meritly/<subfolder>/<random-name>) so we can also rebuild it later, but
+    the DB stores it explicitly anyway. Returns (secure_url, public_id).
+    Raises on failure — we never silently fall back to local disk.
+    """
+    cloud, api_key, api_secret = _cloudinary_credentials()
+    import time
+    public_id = f"meritly/{subfolder}/{filename.rsplit('.', 1)[0]}"
+    params = {
+        "folder": f"meritly/{subfolder}",
+        "public_id": public_id,
+        "timestamp": str(int(time.time())),
+    }
+    params["signature"] = _cloudinary_sign(params, api_secret)
+    resp = requests.post(
+        f"https://api.cloudinary.com/v1_1/{cloud}/auto/upload",
+        data={**params, "api_key": api_key},
+        files={"file": (filename, data)},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    url = resp.json().get("secure_url")
+    if not url:
+        raise ValueError("Cloudinary returned no URL")
+    return url, public_id
+
+
+def _cloudinary_delete(public_id=None, url=None):
+    """
+    Best-effort delete from Cloudinary (signed destroy call). Prefers the
+    stored public_id; falls back to parsing it out of the URL for files
+    uploaded before public_ids were stored. Any error is ignored — an
+    orphaned cloud file must never break the user flow.
+    """
+    cloud, api_key, api_secret = _cloudinary_credentials()
+    if not (cloud and api_key and api_secret):
+        return
+    if not public_id and url:
+        match = re.search(r"/upload/(?:v\d+/)?(.+?)\.[a-zA-Z0-9]+$", url)
+        public_id = match.group(1) if match else None
+    if not public_id:
+        return
+    import time
+    timestamp = str(int(time.time()))
+    for resource_type in ("image", "raw"):
+        # resource_type lives in the URL path, not the signed params.
+        params = {"public_id": public_id, "timestamp": timestamp}
+        params["signature"] = _cloudinary_sign(params, api_secret)
+        try:
+            requests.post(
+                f"https://api.cloudinary.com/v1_1/{cloud}/{resource_type}/destroy",
+                data={**params, "api_key": api_key},
+                timeout=15,
+            )
+        except Exception:
+            pass
+
+
+def file_url(path):
+    """
+    Turn a stored file path into a usable URL. Cloud URLs (Cloudinary) are
+    returned unchanged; local 'uploads/...' paths go through url_for('static').
+    Available in every template as {{ file_url(...) }}.
+    """
+    from flask import url_for
+    if not path:
+        return ""
+    if path.startswith(("http://", "https://")):
+        return path
+    return url_for("static", filename=path)
+
+
 def save_upload(file_storage, subfolder, allowed_extensions, min_image_size=None):
     """
-    Validate and save an uploaded file under static/uploads/<subfolder>/.
-    Checks the extension, the file's first bytes (signatures) and then opens
-    the file with Pillow/pypdf so fake or damaged files are rejected.
-    Returns (path, error): path is relative to static/ (for url_for('static',
-    ...)) or None on failure; error is a message to show in the form.
+    Validate and store an uploaded file. Checks the extension, the file's
+    first bytes (signatures) and then opens the file with Pillow/pypdf so
+    fake or damaged files are rejected.
+
+    Storage: Cloudinary when configured (returns a secure URL), otherwise
+    static/uploads/<subfolder>/ with a random name.
+    Returns (path, error, public_id): path is a URL or a static-relative
+    path, or None on failure; error is a message to show in the form;
+    public_id is the Cloudinary public_id (None for local files) — store it
+    so the file can be deleted from the cloud later.
     """
     original = secure_filename(file_storage.filename or "")
     extension = original.rsplit(".", 1)[-1].lower() if "." in original else ""
     if extension not in allowed_extensions:
-        return None, "This file type is not allowed."
+        return None, "This file type is not allowed.", None
 
     header = file_storage.stream.read(8)
     file_storage.stream.seek(0)
     if not any(header.startswith(sig) for sig in _FILE_SIGNATURES.get(extension, [])):
-        return None, "This file is not a valid PDF or image."
+        return None, "This file is not a valid PDF or image.", None
 
     # Read the whole file (max 2 MB) so Pillow/pypdf can inspect the content.
     data = file_storage.stream.read()
     file_storage.stream.seek(0)
     content_error = check_file_contents(extension, data, min_image_size)
     if content_error:
-        return None, content_error
+        return None, content_error, None
 
     # Random stored name: never trust or reuse the user's file name.
     stored_name = f"{secrets.token_hex(16)}.{extension}"
+
+    if _cloudinary_enabled():
+        try:
+            url, public_id = _save_to_cloudinary(data, stored_name, subfolder)
+        except Exception:
+            current_app.logger.exception("Cloudinary upload failed")
+            return None, "Upload to cloud storage failed. Please try again.", None
+        return url, None, public_id
+
     folder = os.path.join(current_app.config["UPLOAD_FOLDER"], subfolder)
     os.makedirs(folder, exist_ok=True)
     file_storage.save(os.path.join(folder, stored_name))
-    return f"uploads/{subfolder}/{stored_name}", None
+    return f"uploads/{subfolder}/{stored_name}", None, None
 
 
-def delete_upload(relative_path):
-    """Remove a previously uploaded file (ignores missing files)."""
-    if not relative_path or not relative_path.startswith("uploads/"):
+def delete_upload(path_or_url, public_id=None):
+    """
+    Remove a previously uploaded file: cloud files go through the signed
+    Cloudinary destroy API (public_id preferred, URL parsed as fallback),
+    local files are deleted from disk. Missing files are ignored.
+    """
+    if not path_or_url:
+        return
+    if path_or_url.startswith(("http://", "https://")):
+        _cloudinary_delete(public_id=public_id, url=path_or_url)
+        return
+    if not path_or_url.startswith("uploads/"):
         return
     # "uploads/photos/abc.png" -> <UPLOAD_FOLDER>/photos/abc.png
-    full_path = os.path.join(current_app.config["UPLOAD_FOLDER"], *relative_path.split("/")[1:])
+    full_path = os.path.join(current_app.config["UPLOAD_FOLDER"], *path_or_url.split("/")[1:])
     if os.path.isfile(full_path):
         os.remove(full_path)
 

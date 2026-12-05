@@ -22,7 +22,26 @@ services:
       # Optional: paste your Gemini key here (leave empty to disable AI features).
       - key: GEMINI_API_KEY
         sync: false
-      # Optional: paste a Render Postgres internal URL (postgresql://...) to
-      # move the database off the ephemeral disk. Requires psycopg2-binary.
+      # Optional: paste a Postgres URL (Neon/Render/Supabase) so the database
+      # survives redeploys — the free disk is ephemeral. Requires psycopg2-binary.
       - key: DATABASE_URL
+        sync: false
+      # Cloudinary credentials (SIGNED uploads) so photos/certificates are
+      # stored in the cloud instead of the ephemeral disk. Paste the
+      # "API environment variable" CLOUDINARY_URL=cloudinary://key:secret@cloud
+      # or set the three parts below. Never commit real values to Git.
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Optional: Google OAuth + SMTP email (see DEPLOYMENT.md).
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
         sync: false

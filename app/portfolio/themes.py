@@ -119,13 +119,15 @@ class _HeadlineProxy:
         return value
 
 
-def build_portfolio(user, placeholder=False):
+def build_portfolio(user, placeholder=False, include_cert_files=True):
     """
     Gather everything a portfolio template needs from the SAVED database
     rows. Never calls the LLM. Returns a dict every theme template can use.
 
     placeholder=True (home-page preview for a brand-new account only) fills
     EMPTY sections with sample text so the page still looks complete.
+    include_cert_files=False hides uploaded certificate files — used for the
+    PUBLIC portfolio so cert files stay private to the owner.
     """
     profile = user.profile
     groups = {}
@@ -143,8 +145,9 @@ def build_portfolio(user, placeholder=False):
     certifications = [{
         "title": c.title, "issuer": c.issuer, "date": month_year(c.date),
         "url": c.credential_url,
-        # Only link the uploaded file after the owner has confirmed it.
-        "file": c.file_path if c.file_confirmed else None,
+        # Only link the uploaded file after the owner has confirmed it —
+        # and never on the public portfolio (certificates stay private).
+        "file": c.file_path if (c.file_confirmed and include_cert_files) else None,
     } for c in newest_first(user.certifications.all(), "date")]
 
     achievements = [{"title": a.title, "description": a.description, "date": month_year(a.date)}

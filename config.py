@@ -60,6 +60,19 @@ class Config:
     EMAIL_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")
     EMAIL_FROM = os.environ.get("EMAIL_FROM", "") or EMAIL_USER
 
+    # Cloudinary cloud storage for uploaded photos/certificates (SIGNED
+    # uploads with API key + secret — never an unsigned preset, which would
+    # let anyone upload to your account). When credentials are set, uploads
+    # go to Cloudinary and the DB stores the secure URL + public_id;
+    # otherwise files stay in static/uploads (local/dev mode).
+    # Easiest: paste the "API environment variable" from the Cloudinary
+    # dashboard:  CLOUDINARY_URL=cloudinary://<key>:<secret>@<cloud>
+    # Or set the three parts separately:
+    CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "")
+    CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "")
+    CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "")
+    CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "")
+
 
 class TestConfig(Config):
     """Settings for automated tests: in-memory database, no CSRF tokens."""
@@ -68,3 +81,8 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     GEMINI_API_KEY = ""
+    # Cloud storage is mocked in tests; never hit the real API.
+    CLOUDINARY_URL = ""
+    CLOUDINARY_CLOUD_NAME = ""
+    CLOUDINARY_API_KEY = ""
+    CLOUDINARY_API_SECRET = ""

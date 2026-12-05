@@ -7,7 +7,7 @@
   <!-- Header: avatar + title -->
   <div class="flex items-center gap-4">
     {% if profile.photo_path %}
-      <img src="{{ url_for('static', filename=profile.photo_path) }}"
+      <img src="{{ file_url(profile.photo_path) }}"
            alt="Profile photo"
            class="h-16 w-16 rounded-full object-cover"
            style="border: 2px solid var(--rose);">

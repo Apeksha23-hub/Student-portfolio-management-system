@@ -106,6 +106,9 @@ class Profile(db.Model):
     github = db.Column(db.String(255))
     website = db.Column(db.String(255))
     photo_path = db.Column(db.String(255))
+    # Cloudinary public_id for cloud-hosted photos (NULL for local files) —
+    # needed to delete the file from Cloudinary later.
+    photo_public_id = db.Column(db.String(255))
     summary = db.Column(db.Text)
     public_slug = db.Column(db.String(80), unique=True, nullable=False, index=True)
     is_public = db.Column(db.Boolean, default=False, nullable=False)
@@ -149,6 +152,8 @@ class Certification(db.Model):
     date = db.Column(db.Date)
     credential_url = db.Column(db.String(255))
     file_path = db.Column(db.String(255))  # optional uploaded certificate
+    # Cloudinary public_id for cloud-hosted certs (NULL for local files).
+    file_public_id = db.Column(db.String(255))
     # False until the owner previews the upload and clicks "Confirm".
     file_confirmed = db.Column(db.Boolean, default=False, nullable=False)
 

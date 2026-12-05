@@ -24,7 +24,8 @@ from app.utils import valid_hex_color
 bp = Blueprint("portfolio", __name__)
 
 
-def _portfolio_context(user, theme_key=None, accent=None, placeholder=False):
+def _portfolio_context(user, theme_key=None, accent=None, placeholder=False,
+                       include_cert_files=True):
     """
     Shared context for every portfolio template: the gathered data plus the
     validated theme key and accent colour (never raw user input in a path).
@@ -38,7 +39,8 @@ def _portfolio_context(user, theme_key=None, accent=None, placeholder=False):
         accent_color = (valid_hex_color(accent)
                         or valid_hex_color(profile.portfolio_accent)
                         or theme.get("accent_default", ""))
-    context = build_portfolio(user, placeholder=placeholder)
+    context = build_portfolio(user, placeholder=placeholder,
+                              include_cert_files=include_cert_files)
     context.update({
         "theme_key": key,
         "theme": theme,
@@ -49,6 +51,7 @@ def _portfolio_context(user, theme_key=None, accent=None, placeholder=False):
 
 
 def portfolio_html(user, theme_key=None, accent=None, placeholder=False,
+                   include_cert_files=True,
                    inject_top="", inject_before_body=""):
     """
     Render a full portfolio page to an HTML string. Used by the public route
@@ -57,7 +60,8 @@ def portfolio_html(user, theme_key=None, accent=None, placeholder=False,
     goes just before </body> (the floating Share button).
     """
     context = _portfolio_context(user, theme_key=theme_key, accent=accent,
-                                 placeholder=placeholder)
+                                 placeholder=placeholder,
+                                 include_cert_files=include_cert_files)
     html = render_template(context["theme"]["template"], user=user, **context)
     if inject_top:
         html = re.sub(r"(<body[^>]*>)",
@@ -72,7 +76,8 @@ def public(slug):
     profile = Profile.query.filter_by(public_slug=slug).first()
     if profile is None or not profile.is_public:
         abort(404)  # private and missing look the same to visitors
-    return portfolio_html(profile.user)
+    # Public visitors never see uploaded certificate files (private to owner).
+    return portfolio_html(profile.user, include_cert_files=False)
 
 
 @bp.route("/share/preview/<theme_key>")

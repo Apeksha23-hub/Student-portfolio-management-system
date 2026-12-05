@@ -4,9 +4,30 @@ Project root: `D:\mini_project\Student-portfolio-management-system`
 Stack: Flask 3 + Flask-SQLAlchemy + Flask-Login + WTForms, SQLite (`instance/app.db`),
 Pillow/pypdf upload validation, optional WeasyPrint PDF, segno QR, Gemini text-help only.
 
-## Status: all work complete, 170 tests passing
+## Status: all work complete, 179 tests passing
 
-Latest verified: `.venv\Scripts\python -m pytest tests -q` → **170 passed**.
+Latest verified: `.venv\Scripts\python -m pytest tests -q` → **179 passed**.
+
+## Latest change (2026-12-05): cloud storage + deployment
+
+- **Cloudinary uploads (SIGNED)**: `save_upload()` sends files to Cloudinary
+  with api_key+timestamp+SHA1 signature when credentials are configured —
+  accepts `CLOUDINARY_URL=cloudinary://key:secret@cloud` or the three
+  `CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET` vars. No unsigned presets.
+  Validation (magic bytes, Pillow, pypdf) still runs BEFORE upload.
+  Local `static/uploads` remains the dev/test fallback.
+- **public_id stored in DB**: `profiles.photo_public_id` +
+  `certifications.file_public_id` (added via ensure_schema) so cloud files
+  can be deleted later; `delete_upload(path, public_id)` calls the signed
+  destroy API (image + raw resource types), URL-parsing as fallback.
+- **`file_url()`** Jinja global resolves cloud URLs vs local static paths;
+  all templates + cert_confirm + resume photo_src handle both.
+- **Certificates private**: `build_portfolio(include_cert_files=False)` on
+  the public route hides uploaded cert files; owner views (/home, share
+  preview) still show them.
+- **TestConfig disables Cloudinary**; `tests/test_cloudinary.py` mocks
+  `app.utils.requests.post` (signature, CLOUDINARY_URL parsing, deletes).
+- **DEPLOYMENT.md**: step-by-step Render + Neon + Cloudinary guide.
 
 ## Latest change (2026-12-05): forgot password
 

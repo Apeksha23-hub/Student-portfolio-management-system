@@ -69,11 +69,12 @@ def create_app(config_class=Config):
     app.register_blueprint(portfolio_bp)
 
     # Jinja filters used by several templates.
-    from app.utils import date_range, month_year, pretty_url
+    from app.utils import date_range, file_url, month_year, pretty_url
 
     app.jinja_env.filters["month_year"] = month_year
     app.jinja_env.filters["pretty_url"] = pretty_url
     app.jinja_env.globals["date_range"] = date_range
+    app.jinja_env.globals["file_url"] = file_url
 
     # Create any missing tables, then add any missing columns to older
     # databases (SQLite has no migrations; ALTER TABLE keeps existing data).
@@ -108,9 +109,11 @@ _EXTRA_COLUMNS = {
         "resume_accent": "VARCHAR(7) NOT NULL DEFAULT ''",
         "portfolio_template": "VARCHAR(80) NOT NULL DEFAULT 'classic'",
         "portfolio_accent": "VARCHAR(7) NOT NULL DEFAULT ''",
+        "photo_public_id": "VARCHAR(255)",
     },
     "certifications": {
         "file_confirmed": "BOOLEAN NOT NULL DEFAULT 0",
+        "file_public_id": "VARCHAR(255)",
     },
 }
 

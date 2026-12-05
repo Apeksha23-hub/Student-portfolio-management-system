@@ -19,7 +19,7 @@ from app.models import (
     Achievement, Certification, Education, Extracurricular, Internship, Project, Skill,
 )
 from app.utils import (
-    PHOTO_MIN_IMAGE_SIZE, date_range, delete_upload, month_year,
+    PHOTO_MIN_IMAGE_SIZE, date_range, delete_upload, file_url, month_year,
     newest_first, pdf_page_count, save_upload,
 )
 
@@ -161,14 +161,18 @@ def handle_module_upload(module, form, item):
     allowed = current_app.config[upload["allowed"]]
     # Photos get a smaller minimum size than certificates.
     min_size = PHOTO_MIN_IMAGE_SIZE if upload["folder"] == "photos" else None
-    new_path, error = save_upload(file_data, upload["folder"], allowed,
-                                  min_image_size=min_size)
+    new_path, error, public_id = save_upload(
+        file_data, upload["folder"], allowed, min_image_size=min_size)
     if new_path is None:
         form[upload["field"]].errors.append(
             error or "This file type is not allowed or the file is damaged.")
         return False
-    delete_upload(getattr(item, upload["column"]))
+    # Remove the old file (cloud public_id stored on the record when present).
+    delete_upload(getattr(item, upload["column"]),
+                  getattr(item, "file_public_id", None))
     setattr(item, upload["column"], new_path)
+    if hasattr(item, "file_public_id"):
+        item.file_public_id = public_id
     if hasattr(item, "file_confirmed"):
         item.file_confirmed = False
     return True
@@ -213,18 +217,20 @@ def edit_profile():
 
         photo = form.photo.data
         if photo and getattr(photo, "filename", ""):
-            new_path, error = save_upload(
+            new_path, error, public_id = save_upload(
                 photo, "photos", current_app.config["ALLOWED_PHOTO_EXTENSIONS"],
                 min_image_size=PHOTO_MIN_IMAGE_SIZE)
             if new_path is None:
                 form.photo.errors.append(error or "Only valid JPG or PNG images are allowed.")
                 return render_template("modules/profile_form.html", form=form, profile=profile,
                                        modules=MODULES, active="personal")
-            delete_upload(profile.photo_path)
+            delete_upload(profile.photo_path, profile.photo_public_id)
             profile.photo_path = new_path
+            profile.photo_public_id = public_id
         elif form.remove_photo.data:
-            delete_upload(profile.photo_path)
+            delete_upload(profile.photo_path, profile.photo_public_id)
             profile.photo_path = None
+            profile.photo_public_id = None
 
         db.session.commit()
         flash("Profile saved.", "success")
@@ -300,7 +306,8 @@ def delete_item(module_name, item_id):
     module = get_module_or_404(module_name)
     item = get_owned_item_or_403(module["model"], item_id)
     if module.get("upload"):
-        delete_upload(getattr(item, module["upload"]["column"]))
+        delete_upload(getattr(item, module["upload"]["column"]),
+                      getattr(item, "file_public_id", None))
     db.session.delete(item)
     db.session.commit()
     flash(f"{module['singular'].capitalize()} deleted.", "info")
@@ -329,14 +336,16 @@ def cert_confirm(item_id):
         return redirect(url_for("profile.edit_item",
                                 module_name="certifications", item_id=item.id))
     ext = item.file_path.rsplit(".", 1)[-1].lower()
-    pages = pdf_page_count(item.file_path) if ext == "pdf" else None
+    # pdf_page_count only works for local files; cloud URLs return None.
+    pages = (pdf_page_count(item.file_path)
+             if ext == "pdf" and not item.file_path.startswith("http") else None)
     return render_template(
         "modules/cert_confirm.html",
         item=item,
         module_name="certifications",
         modules=MODULES,
         active="certifications",
-        file_url=url_for("static", filename=item.file_path),
+        file_url=file_url(item.file_path),
         file_ext=ext,
         page_count=pages,
     )
@@ -358,8 +367,9 @@ def cert_confirm_file(item_id):
 def cert_reupload(item_id):
     """Owner rejected the preview: delete the file and go back to the form."""
     item = _get_owned_certification(item_id)
-    delete_upload(item.file_path)
+    delete_upload(item.file_path, item.file_public_id)
     item.file_path = None
+    item.file_public_id = None
     item.file_confirmed = False
     db.session.commit()
     flash("File removed. Upload the correct certificate instead.", "info")

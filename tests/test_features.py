@@ -194,12 +194,16 @@ class TestCertificateConfirm:
     def test_confirmed_file_linked_on_portfolio(self, app, client, auth_client_a, user_a):
         cert_id = self._cert_with_file(app, auth_client_a, user_a)
         auth_client_a.post(f"/profile/certifications/{cert_id}/confirm-file")
+        with app.app_context():
+            fname = Certification.query.get(cert_id).file_path.rsplit("/", 1)[-1]
+        # The OWNER's own portfolio (/home) links the confirmed file.
+        resp = auth_client_a.get("/home")
+        assert fname.encode() in resp.data
+        # But the PUBLIC portfolio never exposes certificate files.
         auth_client_a.post("/share", data={"is_public": "y"})
         slug = get_profile(app, user_a).public_slug
         resp = client.get(f"/portfolio/{slug}")
-        with app.app_context():
-            fname = Certification.query.get(cert_id).file_path.rsplit("/", 1)[-1]
-        assert fname.encode() in resp.data
+        assert fname.encode() not in resp.data
 
     def test_unconfirmed_file_not_on_resume(self, app, auth_client_a, user_a):
         resp = add_cert(auth_client_a, "Resume Cert", "c.png", png_bytes())

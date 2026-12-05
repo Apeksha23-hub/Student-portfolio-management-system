@@ -38,7 +38,7 @@
       </div>
       <div class="wm-avatar">
         {% if profile.photo_path %}
-          <img src="{{ url_for('static', filename=profile.photo_path) }}" alt="Photo of {{ user.name }}">
+          <img src="{{ file_url(profile.photo_path) }}" alt="Photo of {{ user.name }}">
         {% else %}
           <span class="wm-initials" aria-hidden="true">{{ initials }}</span>
         {% endif %}
@@ -140,7 +140,7 @@
             <p>{{ [c.issuer, c.date]|select|join(" · ") }}</p>
             <p class="wm-links">
               {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">Credential ↗</a>{% endif %}
-              {% if c.file %}<a href="{{ url_for('static', filename=c.file) }}" target="_blank" rel="noopener">File</a>{% endif %}
+              {% if c.file %}<a href="{{ file_url(c.file) }}" target="_blank" rel="noopener">File</a>{% endif %}
             </p>
           </div>
         {% endfor %}

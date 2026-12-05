@@ -33,7 +33,7 @@
             <p class="text-xs mt-1" style="color: var(--color-muted);">{{ meta }}</p>
           {% endif %}
           {% if module_name == 'certifications' and item.file_path %}
-            <a href="{{ url_for('static', filename=item.file_path) }}"
+            <a href="{{ file_url(item.file_path) }}"
                target="_blank" rel="noopener" class="link text-xs mt-1 inline-block">
               View uploaded file
             </a>

@@ -14,7 +14,7 @@
     {% if module_name == 'certifications' and item and item.file_path %}
       <p class="text-sm" style="color: var(--color-muted);">
         Current file:
-        <a href="{{ url_for('static', filename=item.file_path) }}"
+        <a href="{{ file_url(item.file_path) }}"
            target="_blank" rel="noopener" class="link">open</a>
         {% if not item.file_confirmed %}
           <span class="badge ml-2" style="background: var(--blush); color: var(--burgundy);">
