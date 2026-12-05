@@ -20,6 +20,8 @@
       {{ form.submit(class="btn-primary w-full mt-2") }}
     </form>
 
+    {% include "auth/_google_button.html" %}
+
     <p class="mt-6 text-sm text-center" style="color: var(--color-muted);">
       Already registered? <a href="{{ url_for('auth.login') }}" class="link">Log in</a>
     </p>

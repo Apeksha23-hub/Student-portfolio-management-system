@@ -4,9 +4,20 @@ Project root: `D:\mini_project\Student-portfolio-management-system`
 Stack: Flask 3 + Flask-SQLAlchemy + Flask-Login + WTForms, SQLite (`instance/app.db`),
 Pillow/pypdf upload validation, optional WeasyPrint PDF, segno QR, Gemini text-help only.
 
-## Status: all work complete, 150 tests passing
+## Status: all work complete, 161 tests passing
 
-Latest verified: `.venv\Scripts\python -m pytest tests -q` → **150 passed**.
+Latest verified: `.venv\Scripts\python -m pytest tests -q` → **161 passed**.
+
+## Latest change (2026-12-04): Google OAuth sign-in
+
+- `/auth/google` → Google consent screen; `/auth/google/callback` → state-CSRF
+  check, code exchange, userinfo fetch, link-or-create account.
+- `users.google_id` column (auto-migrated via `_EXTRA_COLUMNS`); Google users
+  get a random unusable password hash. Verified Google email required; same
+  email links `google_id` to the existing password account.
+- Button on login/register pages only when `GOOGLE_CLIENT_ID` +
+  `GOOGLE_CLIENT_SECRET` set (context processor `google_oauth`).
+- `tests/test_google.py`: 11 tests, Google HTTP mocked via `_fetch_google_user`.
 
 ## Routing model (2026-12-02, second pass)
 

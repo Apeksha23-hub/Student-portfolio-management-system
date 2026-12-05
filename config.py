@@ -42,6 +42,15 @@ class Config:
     LLM_TIMEOUT = int(os.environ.get("LLM_TIMEOUT", "15"))
     AI_DAILY_LIMIT = int(os.environ.get("AI_DAILY_LIMIT", "20"))
 
+    # Google sign-in (OAuth 2.0). Empty keys = button hidden, app still works.
+    # Create credentials at console.cloud.google.com -> APIs & Services ->
+    # Credentials -> OAuth client ID (Web). Redirect URI must match exactly,
+    # e.g. http://localhost:5000/auth/google/callback
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+    # Optional override; defaults to url_for('auth.google_callback', _external=True)
+    GOOGLE_REDIRECT_URI = os.environ.get("GOOGLE_REDIRECT_URI", "")
+
 
 class TestConfig(Config):
     """Settings for automated tests: in-memory database, no CSRF tokens."""

@@ -84,7 +84,14 @@ def create_app(config_class=Config):
     @app.context_processor
     def inject_globals():
         # Values available in every template.
-        return {"now_year": date.today().year}
+        return {
+            "now_year": date.today().year,
+            # Show the "Continue with Google" button only when OAuth is set up.
+            "google_oauth": bool(
+                app.config.get("GOOGLE_CLIENT_ID")
+                and app.config.get("GOOGLE_CLIENT_SECRET")
+            ),
+        }
 
     register_cli_commands(app)
     return app
@@ -93,6 +100,9 @@ def create_app(config_class=Config):
 # Columns added after the first release. ensure_schema() adds any that are
 # missing from an existing SQLite database so old data is never lost.
 _EXTRA_COLUMNS = {
+    "users": {
+        "google_id": "VARCHAR(64)",
+    },
     "profiles": {
         "resume_template": "VARCHAR(80) NOT NULL DEFAULT 'it'",
         "resume_accent": "VARCHAR(7) NOT NULL DEFAULT ''",
@@ -118,17 +128,23 @@ def ensure_schema(engine):
     if engine.dialect.name != "sqlite":
         return  # ALTER TABLE syntax is SQLite-specific; other DBs need a real migration tool
     with engine.connect() as conn:
+        # Only touch tables that actually exist (partial/old DBs are skipped).
+        existing_tables = {row[0] for row in conn.execute(
+            text("SELECT name FROM sqlite_master WHERE type='table'"))}
         for table, columns in _EXTRA_COLUMNS.items():
+            if table not in existing_tables:
+                continue
             existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
             for name, ddl in columns.items():
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
                     print(f"[db] Added missing column {table}.{name}")
         # Old uploads predate the confirm step: treat them as confirmed.
-        conn.execute(text(
-            "UPDATE certifications SET file_confirmed = 1 "
-            "WHERE file_path IS NOT NULL AND file_confirmed = 0"
-        ))
+        if "certifications" in existing_tables:
+            conn.execute(text(
+                "UPDATE certifications SET file_confirmed = 1 "
+                "WHERE file_path IS NOT NULL AND file_confirmed = 0"
+            ))
         conn.commit()
 
 

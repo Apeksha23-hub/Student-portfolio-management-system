@@ -35,6 +35,19 @@ python -c "import secrets; print(secrets.token_hex(32))"
    ```
 4. Leave `GEMINI_API_KEY=` blank to disable AI features (the rest of the app still works).
 
+### Configure Google sign-in (optional — app works without it)
+
+1. Go to https://console.cloud.google.com/apis/credentials → **Create Credentials → OAuth client ID** (type: Web application).
+2. Add authorized redirect URI: `http://localhost:5000/auth/google/callback`
+3. Open `.env` and set:
+   ```
+   GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=your_secret
+   ```
+4. Leave both blank to hide the "Continue with Google" button.
+
+How it works: `/auth/google` redirects to Google's consent screen; the callback verifies the `state` parameter (CSRF), exchanges the code for tokens, and signs in. If the Google email matches an existing account it links `users.google_id`; otherwise a new user + private profile is created. Only verified Google emails are accepted.
+
 ### Seed demo data
 
 ```bat
