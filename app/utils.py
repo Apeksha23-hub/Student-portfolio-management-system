@@ -266,8 +266,17 @@ def save_upload(file_storage, subfolder, allowed_extensions, min_image_size=None
     if _cloudinary_enabled():
         try:
             url, public_id = _save_to_cloudinary(data, stored_name, subfolder)
-        except Exception:
-            current_app.logger.exception("Cloudinary upload failed")
+        except Exception as exc:
+            # Log status + Cloudinary's error body (contains no secrets) so
+            # production failures can be diagnosed from Render logs.
+            resp = getattr(exc, "response", None)
+            if resp is not None:
+                current_app.logger.warning(
+                    "Cloudinary upload failed: %s %s",
+                    resp.status_code, resp.text[:300])
+            else:
+                current_app.logger.warning(
+                    "Cloudinary upload failed: %s", type(exc).__name__)
             return None, "Upload to cloud storage failed. Please try again.", None
         return url, None, public_id
 
