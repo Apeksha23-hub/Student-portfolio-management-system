@@ -123,7 +123,7 @@
           <p class="dd-text">{{ [c.issuer, c.date]|select|join(" · ") }}</p>
           <p class="dd-links">
             {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">[verify]</a>{% endif %}
-            {% if c.file %}<a href="{{ file_url(c.file) }}" target="_blank" rel="noopener">[file]</a>{% endif %}
+            {% if c.file %}<a href="{{ c.file }}" target="_blank" rel="noopener">[file]</a>{% endif %}
           </p>
         </div>
       {% endfor %}

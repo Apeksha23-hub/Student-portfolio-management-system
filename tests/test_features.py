@@ -17,6 +17,7 @@ import io
 import os
 import re
 import sqlite3
+from unittest import mock
 
 import pytest
 from PIL import Image
@@ -194,16 +195,56 @@ class TestCertificateConfirm:
     def test_confirmed_file_linked_on_portfolio(self, app, client, auth_client_a, user_a):
         cert_id = self._cert_with_file(app, auth_client_a, user_a)
         auth_client_a.post(f"/profile/certifications/{cert_id}/confirm-file")
-        with app.app_context():
-            fname = Certification.query.get(cert_id).file_path.rsplit("/", 1)[-1]
-        # The OWNER's own portfolio (/home) links the confirmed file.
+        # The OWNER's own portfolio (/home) links the confirmed file via the
+        # owner-only download route.
         resp = auth_client_a.get("/home")
-        assert fname.encode() in resp.data
+        assert f"/profile/certifications/{cert_id}/file".encode() in resp.data
         # But the PUBLIC portfolio never exposes certificate files.
         auth_client_a.post("/share", data={"is_public": "y"})
         slug = get_profile(app, user_a).public_slug
         resp = client.get(f"/portfolio/{slug}")
-        assert fname.encode() not in resp.data
+        assert f"/profile/certifications/{cert_id}/file".encode() not in resp.data
+
+    def test_cert_download_owner_gets_redirect(self, app, auth_client_a, user_a):
+        """Owner hits the file route -> 302 to the stored file (local -> /static)."""
+        cert_id = self._cert_with_file(app, auth_client_a, user_a)
+        resp = auth_client_a.get(f"/profile/certifications/{cert_id}/file")
+        assert resp.status_code == 302
+        assert "/static/uploads/certificates/" in resp.headers["Location"]
+
+    def test_cert_download_other_user_denied(self, app, auth_client_b, user_a):
+        with app.app_context():
+            cert = Certification.query.filter_by(user_id=user_a["id"]).first()
+            cert.file_path = "uploads/certificates/fake.png"
+            from app import db
+            db.session.commit()
+            cert_id = cert.id
+        resp = auth_client_b.get(f"/profile/certifications/{cert_id}/file")
+        assert resp.status_code in (403, 404)
+
+    def test_cert_download_guest_redirected_to_login(self, app, client, auth_client_a, user_a):
+        cert_id = self._cert_with_file(app, auth_client_a, user_a)
+        auth_client_a.post("/auth/logout")  # back to guest on the shared client
+        resp = client.get(f"/profile/certifications/{cert_id}/file")
+        assert resp.status_code == 302
+        assert "/auth/login" in resp.headers["Location"]
+
+    def test_cert_download_cloud_uses_signed_url(self, app, auth_client_a, user_a):
+        """Cloud-hosted certs redirect to a signed api.cloudinary.com URL."""
+        cert_id = self._cert_with_file(app, auth_client_a, user_a)
+        with app.app_context():
+            from app import db
+            cert = Certification.query.get(cert_id)
+            cert.file_path = ("https://res.cloudinary.com/demo/image/upload/v1/"
+                              "meritly/certificates/abc.pdf")
+            cert.file_public_id = "meritly/certificates/abc"
+            db.session.commit()
+        with mock.patch("app.profile.routes.private_file_url",
+                        return_value="https://api.cloudinary.com/v1_1/demo/download?sig=x") as m:
+            resp = auth_client_a.get(f"/profile/certifications/{cert_id}/file")
+        assert resp.status_code == 302
+        assert "api.cloudinary.com" in resp.headers["Location"]
+        m.assert_called_once_with("meritly/certificates/abc", "pdf")
 
     def test_unconfirmed_file_not_on_resume(self, app, auth_client_a, user_a):
         resp = add_cert(auth_client_a, "Resume Cert", "c.png", png_bytes())

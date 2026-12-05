@@ -20,7 +20,7 @@ from app.models import (
 )
 from app.utils import (
     PHOTO_MIN_IMAGE_SIZE, date_range, delete_upload, file_url, month_year,
-    newest_first, pdf_page_count, save_upload,
+    newest_first, pdf_page_count, private_file_url, save_upload,
 )
 
 bp = Blueprint("profile", __name__)
@@ -345,7 +345,7 @@ def cert_confirm(item_id):
         module_name="certifications",
         modules=MODULES,
         active="certifications",
-        file_url=file_url(item.file_path),
+        file_url=url_for("profile.cert_download", item_id=item.id),
         file_ext=ext,
         page_count=pages,
     )
@@ -375,3 +375,20 @@ def cert_reupload(item_id):
     flash("File removed. Upload the correct certificate instead.", "info")
     return redirect(url_for("profile.edit_item",
                             module_name="certifications", item_id=item.id))
+
+
+@bp.route("/certifications/<int:item_id>/file")
+@login_required
+def cert_download(item_id):
+    """
+    Owner-only certificate file access. Local files redirect to /static;
+    Cloudinary files get a fresh signed download URL (the account's public
+    delivery URLs are ACL-blocked, and cert files should stay private anyway).
+    """
+    item = _get_owned_certification(item_id)
+    if not item.file_path:
+        abort(404)
+    if item.file_path.startswith(("http://", "https://")) and item.file_public_id:
+        ext = item.file_path.rsplit(".", 1)[-1].lower()
+        return redirect(private_file_url(item.file_public_id, ext))
+    return redirect(file_url(item.file_path))

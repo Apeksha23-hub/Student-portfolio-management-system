@@ -34,3 +34,6 @@ gunicorn>=21,<24
 
 # Tests
 pytest
+
+# Cloudinary SDK: signed download URLs for private certificate files
+cloudinary>=1.40,<2

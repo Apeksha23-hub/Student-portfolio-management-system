@@ -8,6 +8,8 @@ Every template receives the same context built by build_portfolio(user).
 """
 from datetime import date
 
+from flask import url_for
+
 from app.forms import SKILL_CATEGORIES
 from app.utils import date_range, month_year, newest_first
 
@@ -147,7 +149,10 @@ def build_portfolio(user, placeholder=False, include_cert_files=True):
         "url": c.credential_url,
         # Only link the uploaded file after the owner has confirmed it —
         # and never on the public portfolio (certificates stay private).
-        "file": c.file_path if (c.file_confirmed and include_cert_files) else None,
+        # The link goes through the owner-only download route, which issues
+        # a fresh signed Cloudinary URL (public delivery is ACL-blocked).
+        "file": (url_for("profile.cert_download", item_id=c.id)
+                 if (c.file_confirmed and include_cert_files) else None),
     } for c in newest_first(user.certifications.all(), "date")]
 
     achievements = [{"title": a.title, "description": a.description, "date": month_year(a.date)}

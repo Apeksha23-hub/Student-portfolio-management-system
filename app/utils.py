@@ -230,6 +230,24 @@ def file_url(path):
     return url_for("static", filename=path)
 
 
+def private_file_url(public_id, extension=""):
+    """
+    Short-lived AUTHENTICATED Cloudinary download URL (api.cloudinary.com
+    endpoint signed with the API secret). Needed because this account's
+    delivery URLs are ACL-blocked for PDFs — and certificate files should
+    never be publicly accessible anyway. Only call this inside a request
+    for an owner-authenticated page.
+    """
+    import cloudinary
+    import cloudinary.utils
+    cloud, key, secret = _cloudinary_credentials()
+    cloudinary.config(cloud_name=cloud, api_key=key, api_secret=secret)
+    # type="upload" is required — without it the endpoint looks in the wrong
+    # media namespace and returns 404.
+    return cloudinary.utils.private_download_url(
+        public_id, format=extension or None, type="upload", attachment=True)
+
+
 def save_upload(file_storage, subfolder, allowed_extensions, min_image_size=None):
     """
     Validate and store an uploaded file. Checks the extension, the file's
